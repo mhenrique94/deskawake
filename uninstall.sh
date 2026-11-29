@@ -89,6 +89,11 @@ if [[ -n "${XDG_CONFIG_HOME:-}" && "$XDG_CONFIG_HOME" != /* ]]; then
     exit 2
 fi
 
+if [[ -n "${XDG_STATE_HOME:-}" && "$XDG_STATE_HOME" != /* ]]; then
+    printf 'uninstall.sh: XDG_STATE_HOME inválido; caminho absoluto obrigatório\n' >&2
+    exit 2
+fi
+
 if system_package_installed; then
     warn "pacote deskawake instalado system-wide; ele não é removido por este script (use \"apt remove deskawake\")"
 fi
@@ -200,6 +205,7 @@ terminate_name "$UI_NAME" no
 remove_plasmoid
 
 rm -f -- "$SERVICE"
+rm -f -- "$DATA_HOME/dbus-1/services/org.local.DeskAwake.service"
 rm -f -- "$DESKTOP_FILE"
 rm -f -- "$METAINFO_FILE"
 rm -f -- "$ICON_FILE"
@@ -208,9 +214,9 @@ rm -f -- "$AUTOSTART_DIR/deskawake-widget.desktop"
 rm -f -- "$BIN_DIR/deskawake"
 rm -f -- "$BIN_DIR/deskawake-launch"
 rm -rf -- "$SHARE"
-rm -rf -- "$STATE_DIR"
 
 if ((PURGE)); then
+    rm -rf -- "$STATE_DIR"
     rm -rf -- "$CONFIG_DIR"
 fi
 
@@ -220,9 +226,9 @@ if command -v systemd-inhibit >/dev/null 2>&1 \
 fi
 
 if ((PURGE)); then
-    log "configuração removida: \"$CONFIG_DIR\""
+    log "configuração e estado removidos: \"$CONFIG_DIR\", \"$STATE_DIR\""
 else
-    log "configuração preservada: \"$CONFIG_DIR\" (use --purge para remover)"
+    log "configuração e estado preservados: \"$CONFIG_DIR\", \"$STATE_DIR\" (use --purge para remover)"
 fi
 
 if ((PLASMOID_FAILED)); then

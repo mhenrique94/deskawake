@@ -27,10 +27,10 @@ Funciona em **Linux Mint 22.3 MATE (X11)** e **Kubuntu 26.04 / KDE Plasma 6.6 (W
 |---|---|---|
 | `.deb` | MATE/X11 e KDE Plasma | widget GTK no MATE; Plasmoid no KDE |
 | `install.sh` | perfil do usuário, sem `sudo` | idem |
-| KDE Store | KDE Plasma | Plasmoid (requer o daemon 0.2.0+) |
+| KDE Store | quem usa o daemon via Flatpak | Plasmoid (requer o daemon 0.2.0+) |
 | Flatpak | MATE/X11 e KDE Plasma | GTK no MATE; só daemon no KDE |
 
-O Plasmoid é só a interface: ele controla o daemon `br.com.manivasoftware.DeskAwake` pelo D-Bus. No KDE, instale primeiro o `.deb` ou o Flatpak do DeskAwake 0.2.0+ e depois adicione o Plasmoid pela KDE Store (link publicado no release).
+O Plasmoid é só a interface: ele controla o daemon `br.com.manivasoftware.DeskAwake` pelo D-Bus. O `.deb` e o `install.sh --only-kde/--all` **já instalam o Plasmoid**; não instale outra cópia pela KDE Store. A listagem da KDE Store é para quem usa o daemon via Flatpak (ou quer atualizar o Plasmoid isoladamente) e requer o daemon 0.2.0+.
 
 ## Instalação
 
@@ -55,7 +55,7 @@ flatpak run br.com.manivasoftware.DeskAwake
 ```
 
 - Config: `~/.var/app/br.com.manivasoftware.DeskAwake/config/deskawake/`
-- Estado/log: `~/.var/app/br.com.manivasoftware.DeskAwake/data/deskawake/`
+- Estado/log: `~/.var/app/br.com.manivasoftware.DeskAwake/.local/state/deskawake/`
 - Autostart: `~/.config/autostart/deskawake-*.desktop` (no host, via permissão estreita)
 - Sem GTK em Wayland não-KDE: o launcher informa que a UI exige X11.
 

@@ -16,8 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DAEMON_TIMEOUT = 3.0
 
 MSG_WAYLAND = _(
-    "deskawake-launch: the GTK UI requires X11; "
-    "on Wayland use the KDE applet or log in with an X11 session"
+    "deskawake-launch: the GTK UI requires X11; on Wayland use the KDE "
+    "applet or the deskawake command line (on/off), or log in with an X11 "
+    "session"
 )
 MSG_HELP = _(
     "Use: deskawake-launch [--daemon-only]\n\n"

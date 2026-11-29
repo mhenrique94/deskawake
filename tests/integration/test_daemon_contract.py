@@ -313,3 +313,23 @@ def test_autostart_failure_raises_contract_error(daemon_factory):
 
     assert daemon.state() == "off"
     assert daemon.get_daemon_autostart() is False
+
+
+def test_autostart_directory_creation_failure_uses_contract_error(
+    daemon_factory, tmp_path
+):
+    import dbus
+    import pytest
+    from core import identity
+
+    blocker = tmp_path / "config-file"
+    blocker.write_text("x", encoding="utf-8")
+    daemon = daemon_factory(
+        confirm_delay=0,
+        env_extra={"XDG_CONFIG_HOME": str(blocker)},
+    )
+
+    with pytest.raises(dbus.DBusException) as excinfo:
+        daemon.set_daemon_autostart(True)
+    assert excinfo.value.get_dbus_name() == identity.AUTOSTART_ERROR
+    assert daemon.state() == "off"

@@ -52,6 +52,14 @@ class PortalObject(dbus.service.Object):
         )
         return handle
 
+    @dbus.service.method(
+        "org.deskawake.Test", in_signature="su", out_signature=""
+    )
+    def TestRespond(self, handle, code):
+        request = self._requests[dbus.ObjectPath(str(handle))]
+        request["object"].Response(dbus.UInt32(int(code)), {})
+        self.log.write(event="response", handle=str(handle), code=int(code))
+
 
 class RequestObject(dbus.service.Object):
     def __init__(self, bus, path, log, request):
@@ -63,6 +71,10 @@ class RequestObject(dbus.service.Object):
     @dbus.service.method(REQUEST_IFACE, in_signature="", out_signature="")
     def Close(self):
         self.log.write(event="close", handle=self.path)
+
+    @dbus.service.signal(REQUEST_IFACE, signature="ua{sv}")
+    def Response(self, response, results):
+        return None
 
 
 def main(argv=None) -> int:

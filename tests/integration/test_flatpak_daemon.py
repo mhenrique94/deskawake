@@ -181,3 +181,87 @@ def test_flatpak_portal_loss_moves_to_error(daemon_factory, tmp_path):
         assert PORTAL_NAME in daemon.last_error()
     finally:
         portal.terminate()
+
+
+def _respond(handle: str, code: int = 1) -> None:
+    import dbus
+
+    bus = dbus.SessionBus()
+    try:
+        interface = dbus.Interface(
+            bus.get_object(PORTAL_NAME, "/org/freedesktop/portal/desktop"),
+            "org.deskawake.Test",
+        )
+        interface.TestRespond(dbus.ObjectPath(handle), dbus.UInt32(code))
+    finally:
+        bus.close()
+
+
+def _portal_handle(portal) -> str:
+    entries = [
+        entry
+        for entry in read_jsonl(portal.log_path)
+        if entry.get("event") == "inhibit"
+    ]
+    assert entries
+    return entries[-1]["handle"]
+
+
+def test_portal_response_moves_to_error(daemon_factory, tmp_path):
+    portal = _start_portal(tmp_path)
+    daemon = daemon_factory(
+        confirm_delay=0,
+        verify_delay=30,
+        debounce=30,
+        env_extra={
+            "FLATPAK_ID": APP_ID,
+            "DBUS_SYSTEM_BUS_ADDRESS": MISSING_SYSTEM_BUS,
+        },
+    )
+    try:
+        assert daemon.set_active(True) == "on"
+
+        _respond(_portal_handle(portal), code=1)
+
+        assert wait_until(lambda: daemon.state() == "error", timeout=5)
+        assert "inhibition" in daemon.last_error()
+    finally:
+        portal.terminate()
+
+
+def test_flatpak_recovers_when_portal_returns(daemon_factory, tmp_path):
+    portal = _start_portal(tmp_path)
+    daemon = daemon_factory(
+        confirm_delay=0,
+        verify_delay=30,
+        debounce=30,
+        env_extra={
+            "FLATPAK_ID": APP_ID,
+            "DBUS_SYSTEM_BUS_ADDRESS": MISSING_SYSTEM_BUS,
+        },
+    )
+    second = None
+    try:
+        assert daemon.set_active(True) == "on"
+
+        portal.proc.terminate()
+        portal.proc.wait(timeout=5)
+        assert wait_until(lambda: daemon.state() == "error", timeout=5)
+
+        second = _start_fake(
+            FAKE_PORTAL,
+            [],
+            tmp_path / "portal-2.jsonl",
+            [PORTAL_NAME],
+            label="fake_portal_2",
+        )
+
+        assert wait_until(lambda: daemon.state() == "on", timeout=5)
+        assert any(
+            entry.get("event") == "inhibit"
+            for entry in read_jsonl(second.log_path)
+        )
+    finally:
+        if second is not None:
+            second.terminate()
+        portal.terminate()

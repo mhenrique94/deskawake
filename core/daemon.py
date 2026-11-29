@@ -24,6 +24,7 @@ from core.environment import (
     detect_environment,
     is_flatpak,
 )
+from core.i18n import _
 from core.identity import AUTOSTART_ERROR, DBUS_NAME, INTERFACE, OBJECT_PATH
 from core.inhibitors import (
     POLICYAGENT_NAME,
@@ -238,6 +239,15 @@ def main(
         screen=screen,
     )
 
+    def on_dependency_lost(reason: str) -> None:
+        logger.info("dependency lost: %s", reason)
+        machine.handle_dependency_lost(reason)
+
+    try:
+        screen.set_lost_callback(on_dependency_lost)
+    except AttributeError:
+        pass
+
     def finish_without_bus(reason: str) -> None:
         logger.info("%s; shutting down without D-Bus calls", reason)
         machine.handle_session_end()
@@ -282,7 +292,7 @@ def main(
             ):
                 finish_without_bus(f"session ended ({name} disappeared)")
                 return
-            machine.handle_dependency_lost(f"service {name} disappeared")
+            machine.handle_dependency_lost(_("service %s disappeared") % name)
         elif old_owner == "" and new_owner != "":
             if name not in relevant:
                 logger.info("irrelevant service returned: %s", name)

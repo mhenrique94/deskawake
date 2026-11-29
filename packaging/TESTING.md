@@ -108,7 +108,7 @@ limpa ou uma sessão de teste; anote o resultado de cada linha no PR.
 | Passo | Resultado esperado |
 |---|---|
 | `./uninstall.sh` (per-user) | Remove código, launchers, serviço, desktop, metainfo, ícone, Plasmoid e autostarts |
-| Config/estado | Preservados; `--purge` remove a config |
+| Config/estado | Preservados; `--purge` remove a config e o estado |
 | `sudo apt remove deskawake` | Remove os arquivos do `.deb`, sem resíduos `org.local` |
 
 ## Registro

@@ -204,3 +204,12 @@ def test_disable_permission_error_becomes_autostart_error(
 
 def test_autostart_error_is_runtime_error():
     assert issubclass(autostart.AutostartError, RuntimeError)
+
+
+def test_parent_creation_failure_becomes_autostart_error(monkeypatch, tmp_path):
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("x", encoding="utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(blocker))
+
+    with pytest.raises(autostart.AutostartError):
+        autostart.set_daemon_autostart(True, flatpak=False)

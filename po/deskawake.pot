@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeskAwake 0.2.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 01:49-0300\n"
+"POT-Creation-Date: 2026-11-29 02:26-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -82,10 +82,15 @@ msgstr ""
 msgid "opens the UI even on Wayland"
 msgstr ""
 
+#: core/daemon.py
+#, python-format
+msgid "service %s disappeared"
+msgstr ""
+
 #: core/launcher.py
 msgid ""
 "deskawake-launch: the GTK UI requires X11; on Wayland use the KDE applet or "
-"log in with an X11 session"
+"the deskawake command line (on/off), or log in with an X11 session"
 msgstr ""
 
 #: core/launcher.py
@@ -115,6 +120,39 @@ msgstr ""
 
 #: core/state.py
 msgid "the screen inhibition was not confirmed"
+msgstr ""
+
+#: core/autostart.py
+msgid "could not write the autostart file"
+msgstr ""
+
+#: core/autostart.py
+msgid "could not remove the autostart file"
+msgstr ""
+
+#: core/inhibitors.py
+msgid "the desktop ended the inhibition"
+msgstr ""
+
+#: core/inhibitors.py
+msgid "could not start systemd-inhibit"
+msgstr ""
+
+#: core/inhibitors.py
+msgid "systemd-inhibit exited"
+msgstr ""
+
+#: core/inhibitors.py
+#, python-format
+msgid "systemd-inhibit exited with code %s before inhibiting"
+msgstr ""
+
+#: core/inhibitors.py
+msgid "no Flatpak inhibitor backend available"
+msgstr ""
+
+#: core/inhibitors.py
+msgid "no screen inhibitor backend available"
 msgstr ""
 
 #: ui_gtk/widget.py

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import dbus
 
 from core.environment import BACKEND_BUS_NAMES
+from core.i18n import _
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +156,9 @@ class PortalInhibit:
         self.reason = reason
         self._handle = None
         self._lost_callback: Callable[[str], None] | None = None
+        self._watching = False
+        self._releasing = False
+        self._ever_acquired = False
 
     @property
     def handle(self):
@@ -182,7 +186,33 @@ class PortalInhibit:
             dbus.UInt32(PORTAL_IDLE_FLAG),
             {"reason": self.reason},
         )
+        self._ever_acquired = True
+        self._watch_response()
         logger.info("portal inhibitor acquired: %s", self._handle)
+
+    def _watch_response(self) -> None:
+        if self._watching or self._handle is None:
+            return
+        try:
+            self._bus.add_signal_receiver(
+                self._on_response,
+                signal_name="Response",
+                dbus_interface=PORTAL_REQUEST_IFACE,
+                path=self._handle,
+            )
+            self._watching = True
+        except Exception as exc:
+            logger.warning("failed to watch the portal response: %s", exc)
+
+    def _on_response(self, response, results) -> None:
+        if self._releasing:
+            return
+        logger.warning(
+            "portal request %s ended with response %s", self._handle, response
+        )
+        callback = self._lost_callback
+        if callback is not None:
+            callback(_("the desktop ended the inhibition"))
 
     def confirm(self) -> bool:
         return self._handle is not None and self._has_owner()
@@ -191,6 +221,7 @@ class PortalInhibit:
         handle = self._handle
         if handle is None:
             return
+        self._releasing = True
         try:
             self._call(
                 PORTAL_NAME, handle, PORTAL_REQUEST_IFACE, "Close"
@@ -198,10 +229,29 @@ class PortalInhibit:
         except (dbus.DBusException, OSError) as exc:
             logger.warning("failed to close portal request %s: %s", handle, exc)
         finally:
+            self._unwatch_response()
             self._handle = None
+            self._releasing = False
+
+    def _unwatch_response(self) -> None:
+        if not self._watching:
+            return
+        try:
+            self._bus.remove_signal_receiver(
+                self._on_response,
+                signal_name="Response",
+                dbus_interface=PORTAL_REQUEST_IFACE,
+                path=self._handle,
+            )
+        except Exception as exc:
+            logger.warning("failed to stop watching the portal response: %s", exc)
+        finally:
+            self._watching = False
 
     def relevant_names(self) -> set[str]:
-        return {PORTAL_NAME} if self._handle is not None else set()
+        if self._handle is not None or self._ever_acquired:
+            return {PORTAL_NAME}
+        return set()
 
     def watch_names(self) -> frozenset[str]:
         return frozenset({PORTAL_NAME})
@@ -252,7 +302,7 @@ class SystemdInhibit:
             )
         except (FileNotFoundError, OSError) as exc:
             raise InhibitError(
-                f"não foi possível iniciar o systemd-inhibit: {exc}"
+                f"{_('could not start systemd-inhibit')}: {exc}"
             ) from exc
 
         if self.confirm_delay:
@@ -263,20 +313,22 @@ class SystemdInhibit:
             stderr = b""
             try:
                 try:
-                    _, stderr = proc.communicate(timeout=1)
+                    _stdout, stderr = proc.communicate(timeout=1)
                 except subprocess.TimeoutExpired:
                     pass
             finally:
                 self._close_pipe(proc)
             detail = stderr.decode(errors="replace").strip() if stderr else ""
             if detail:
-                logger.error("systemd-inhibit encerrou: %s", detail)
-                raise InhibitError(f"systemd-inhibit encerrou: {detail}")
+                logger.error("systemd-inhibit exited: %s", detail)
+                raise InhibitError(f"{_('systemd-inhibit exited')}: {detail}")
             logger.error(
-                "systemd-inhibit encerrou com código %s antes de inibir", exit_code
+                "systemd-inhibit exited with code %s before inhibiting",
+                exit_code,
             )
             raise InhibitError(
-                f"systemd-inhibit encerrou com código {exit_code} antes de inibir"
+                _("systemd-inhibit exited with code %s before inhibiting")
+                % exit_code
             )
 
         self._proc = proc
@@ -485,9 +537,10 @@ class FlatpakInhibit:
             self._active = candidate
             logger.info("flatpak inhibitor backend: %s", candidate.backend)
             return
-        raise InhibitError(
-            "no Flatpak inhibitor backend available: " + "; ".join(reasons)
+        logger.error(
+            "no Flatpak inhibitor backend available: %s", "; ".join(reasons)
         )
+        raise InhibitError(_("no Flatpak inhibitor backend available"))
 
     def confirm(self) -> bool:
         if self._active is None:
@@ -576,19 +629,18 @@ class ScreenSaverInhibit:
             except Exception as exc:
                 if cookie is not None:
                     self._try_release(Inhibition(backend, cookie))
-                logger.info("backend %s falhou ao inibir: %s", backend.name, exc)
+                logger.info("backend %s failed to inhibit: %s", backend.name, exc)
                 reasons.append(f"{backend.name}={exc}")
                 continue
 
             self._inhibition = Inhibition(backend, cookie)
             self._last_backend = backend
             self._acquired_at = time.monotonic()
-            logger.info("backend de tela adquirido: %s", backend.name)
+            logger.info("screen backend acquired: %s", backend.name)
             return
 
-        raise InhibitError(
-            "nenhum backend de tela disponível: " + "; ".join(reasons)
-        )
+        logger.error("no screen inhibitor backend available: %s", "; ".join(reasons))
+        raise InhibitError(_("no screen inhibitor backend available"))
 
     def confirm(self) -> bool:
         if self._inhibition is None:
@@ -600,7 +652,7 @@ class ScreenSaverInhibit:
                 return self._confirm_gsm()
             return self._confirm_fdo()
         except Exception as exc:
-            logger.warning("falha ao confirmar o backend %s: %s", self.backend, exc)
+            logger.warning("failed to confirm backend %s: %s", self.backend, exc)
             return False
 
     def release(self) -> None:
@@ -677,7 +729,7 @@ class ScreenSaverInhibit:
             )
         except (dbus.DBusException, OSError) as exc:
             logger.warning(
-                "falha ao liberar o cookie %s: %s", inhibition.cookie, exc
+                "failed to release cookie %s: %s", inhibition.cookie, exc
             )
 
     def _confirm_mate(self) -> bool:
@@ -724,10 +776,10 @@ class ScreenSaverInhibit:
             value = props.Get(POLICYAGENT_IFACE, "ActiveInhibitions")
         except dbus.DBusException as exc:
             if not _is_unknown_error(exc):
-                logger.warning("PolicyAgent indisponível para confirmação: %s", exc)
+                logger.warning("PolicyAgent unavailable for confirmation: %s", exc)
                 return False
         except Exception as exc:
-            logger.warning("PolicyAgent indisponível para confirmação: %s", exc)
+            logger.warning("PolicyAgent unavailable for confirmation: %s", exc)
             return False
         else:
             active_available = True
@@ -744,17 +796,17 @@ class ScreenSaverInhibit:
             )
         except dbus.DBusException as exc:
             if not _is_unknown_error(exc):
-                logger.warning("PolicyAgent indisponível para confirmação: %s", exc)
+                logger.warning("PolicyAgent unavailable for confirmation: %s", exc)
                 return False
             if active_available:
                 return False
             logger.warning(
-                "PowerDevil sem ActiveInhibitions/HasInhibition; "
-                "aceitando o cookie do ScreenSaver como confirmação"
+                "PowerDevil without ActiveInhibitions/HasInhibition; "
+                "accepting the ScreenSaver cookie as confirmation"
             )
             return True
         except Exception as exc:
-            logger.warning("PolicyAgent indisponível para confirmação: %s", exc)
+            logger.warning("PolicyAgent unavailable for confirmation: %s", exc)
             return False
 
         return bool(inhibited)

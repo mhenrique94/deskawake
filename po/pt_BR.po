@@ -5,8 +5,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: DeskAwake 0.2.0\n"
-"Report-Msgid-Bugs-To: https://github.com/mhenrique94/deskawake/issues\n"
-"POT-Creation-Date: 2026-11-29 01:49-0300\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 02:26-0300\n"
 "PO-Revision-Date: 2026-11-29 02:00-0300\n"
 "Last-Translator: Marcelo Silva <contato@manivasoftware.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -89,13 +89,18 @@ msgstr "abre o widget GTK"
 msgid "opens the UI even on Wayland"
 msgstr "abre a UI mesmo em Wayland"
 
+#: core/daemon.py
+#, python-format
+msgid "service %s disappeared"
+msgstr "o serviço %s desapareceu"
+
 #: core/launcher.py
 msgid ""
 "deskawake-launch: the GTK UI requires X11; on Wayland use the KDE applet or "
-"log in with an X11 session"
+"the deskawake command line (on/off), or log in with an X11 session"
 msgstr ""
-"deskawake-launch: a UI GTK exige X11; em Wayland use o Plasmoid do KDE ou "
-"entre numa sessão X11"
+"deskawake-launch: a UI GTK exige X11; em Wayland use o Plasmoid do KDE ou a "
+"linha de comando deskawake (on/off), ou entre numa sessão X11"
 
 #: core/launcher.py
 msgid ""
@@ -130,6 +135,39 @@ msgstr "falha ao ativar o DeskAwake"
 #: core/state.py
 msgid "the screen inhibition was not confirmed"
 msgstr "a inibição de tela não foi confirmada"
+
+#: core/autostart.py
+msgid "could not write the autostart file"
+msgstr "não foi possível gravar o arquivo de autostart"
+
+#: core/autostart.py
+msgid "could not remove the autostart file"
+msgstr "não foi possível remover o arquivo de autostart"
+
+#: core/inhibitors.py
+msgid "the desktop ended the inhibition"
+msgstr "o desktop encerrou a inibição"
+
+#: core/inhibitors.py
+msgid "could not start systemd-inhibit"
+msgstr "não foi possível iniciar o systemd-inhibit"
+
+#: core/inhibitors.py
+msgid "systemd-inhibit exited"
+msgstr "o systemd-inhibit encerrou"
+
+#: core/inhibitors.py
+#, python-format
+msgid "systemd-inhibit exited with code %s before inhibiting"
+msgstr "o systemd-inhibit encerrou com código %s antes de inibir"
+
+#: core/inhibitors.py
+msgid "no Flatpak inhibitor backend available"
+msgstr "nenhum backend de inibição do Flatpak disponível"
+
+#: core/inhibitors.py
+msgid "no screen inhibitor backend available"
+msgstr "nenhum backend de inibição de tela disponível"
 
 #: ui_gtk/widget.py
 msgid "DeskAwake: error without details"

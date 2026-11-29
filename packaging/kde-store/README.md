@@ -15,9 +15,11 @@ Passo a passo para publicar o Plasmoid do DeskAwake 0.2.0.
 ## Dependência do daemon
 
 O Plasmoid é apenas a interface: ele controla o daemon pelo D-Bus
-`br.com.manivasoftware.DeskAwake`. A descrição da loja **precisa** informar que
-o usuário instala antes o `.deb` 0.2.0+ ou o Flatpak. Sem o daemon, o applet
-mostra uma dica de instalação e não liga nada.
+`br.com.manivasoftware.DeskAwake`. A listagem é destinada a quem usa o daemon
+via Flatpak (ou quer atualizar o Plasmoid isoladamente). O `.deb` e o
+`install.sh --only-kde/--all` já instalam o Plasmoid; a descrição da loja
+**precisa** deixar isso claro para evitar duas cópias do mesmo ID. Sem o
+daemon, o applet mostra uma dica de instalação e não liga nada.
 
 ## Upload
 

@@ -97,6 +97,14 @@ class FakeBus:
         self.get_dbus_method_calls = []
         self.calls = []
         self._proxies = {}
+        self.signal_receivers = []
+        self.removed_signal_receivers = []
+
+    def add_signal_receiver(self, handler, **kwargs):
+        self.signal_receivers.append((handler, kwargs))
+
+    def remove_signal_receiver(self, handler, **kwargs):
+        self.removed_signal_receivers.append((handler, kwargs))
 
     def name_has_owner(self, name):
         self.name_has_owner_calls.append(name)

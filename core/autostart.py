@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from core.environment import is_flatpak
+from core.i18n import _
 from core.identity import (
     APP_ID,
     AUTOSTART_DAEMON,
@@ -110,10 +111,10 @@ def is_enabled(path: Path) -> bool:
 
 
 def _atomic_write(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
     descriptor = -1
     temporary = ""
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         descriptor, temporary = tempfile.mkstemp(
             prefix=".deskawake-", suffix=".tmp", dir=path.parent
         )
@@ -125,7 +126,7 @@ def _atomic_write(path: Path, content: str) -> None:
         temporary = ""
     except OSError as exc:
         raise AutostartError(
-            f"não foi possível gravar {path}: {exc}"
+            f"{_('could not write the autostart file')} {path}: {exc}"
         ) from exc
     finally:
         if descriptor >= 0:
@@ -150,7 +151,7 @@ def _set(
         path.unlink(missing_ok=True)
     except OSError as exc:
         raise AutostartError(
-            f"não foi possível remover {path}: {exc}"
+            f"{_('could not remove the autostart file')} {path}: {exc}"
         ) from exc
 
 

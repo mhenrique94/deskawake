@@ -40,7 +40,8 @@ xgettext \
     --add-location=file \
     -o po/deskawake.pot \
     core/cli.py core/daemon.py core/launcher.py core/notify.py \
-    core/state.py core/autostart.py ui_gtk/widget.py ui_gtk/theme.py
+    core/state.py core/autostart.py core/inhibitors.py \
+    ui_gtk/widget.py ui_gtk/theme.py
 
 msgmerge --update --backup=none --quiet po/pt_BR.po po/deskawake.pot
 

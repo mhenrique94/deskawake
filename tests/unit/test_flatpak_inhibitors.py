@@ -316,17 +316,20 @@ def test_facade_falls_back_to_screen_chain(fake_bus):
     assert facade.cookie is None
 
 
-def test_facade_raises_with_summary_when_all_fail(fake_bus):
+def test_facade_raises_with_summary_when_all_fail(fake_bus, caplog):
+    import logging
+
     bus = fake_bus()
     facade = FlatpakInhibit(bus, system_bus=bus, screen=_wrapped(bus))
 
-    with pytest.raises(InhibitError) as excinfo:
-        facade.acquire()
+    with caplog.at_level(logging.ERROR, logger="core.inhibitors"):
+        with pytest.raises(InhibitError) as excinfo:
+            facade.acquire()
 
-    message = str(excinfo.value)
-    assert "portal" in message
-    assert "logind" in message
-    assert "fdo" in message
+    assert str(excinfo.value) == "no Flatpak inhibitor backend available"
+    assert "portal" in caplog.text
+    assert "logind" in caplog.text
+    assert "fdo" in caplog.text
 
 
 def test_facade_delegates_watch_and_relevant_names(fake_bus):
@@ -374,3 +377,33 @@ def test_facade_needs_verification_and_confirm_delegate(fake_bus):
 
     assert facade.needs_verification is True
     assert facade.confirm() is True
+
+
+def test_portal_watches_response_signal(fake_bus):
+    bus, portal = _portal(fake_bus)
+    portal.acquire()
+
+    receivers = [
+        (handler, options)
+        for handler, options in bus.signal_receivers
+        if options.get("signal_name") == "Response"
+    ]
+    assert len(receivers) == 1
+    handler, options = receivers[0]
+    assert options["path"] == HANDLE
+    assert options["dbus_interface"] == REQUEST_IFACE
+
+    lost = []
+    portal.set_lost_callback(lost.append)
+    handler(1, {"key": "value"})
+
+    assert lost
+
+
+def test_portal_release_removes_response_watcher(fake_bus):
+    bus, portal = _portal(fake_bus)
+    portal.acquire()
+
+    portal.release()
+
+    assert bus.removed_signal_receivers

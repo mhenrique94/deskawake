@@ -27,6 +27,10 @@ EXPECTED_STRINGS = (
     "Dark",
     "deskawake: daemon unreachable",
     "DeskAwake is running",
+    "no screen inhibitor backend available",
+    "no Flatpak inhibitor backend available",
+    "could not write the autostart file",
+    "service %s disappeared",
 )
 
 
@@ -102,6 +106,17 @@ def test_catalog_translates(tmp_path):
 
     assert translation.gettext("Turn on") == "Ativar"
     assert translation.gettext("Daemon") == "Daemon"
+    assert translation.gettext(
+        "no screen inhibitor backend available"
+    ) == "nenhum backend de inibição de tela disponível"
+    assert translation.gettext(
+        "could not write the autostart file"
+    ) == "não foi possível gravar o arquivo de autostart"
+    assert (
+        translation.gettext("service %s disappeared")
+        % "x"
+        == "o serviço x desapareceu"
+    )
 
 
 def test_missing_translation_falls_back_to_english(monkeypatch):

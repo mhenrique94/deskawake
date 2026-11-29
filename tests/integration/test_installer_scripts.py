@@ -656,6 +656,22 @@ def test_install_rejects_unknown_flag(sandbox: Sandbox):
     assert not sandbox.share.exists()
 
 
+def test_uninstall_rejects_relative_xdg_state_home(sandbox: Sandbox):
+    workdir = sandbox.root / "cwd"
+    workdir.mkdir()
+
+    result = sandbox.run(
+        "uninstall.sh",
+        env_extra={"XDG_STATE_HOME": "relative"},
+        cwd=workdir,
+    )
+
+    assert result.returncode == 2
+    assert "XDG_STATE_HOME" in result.stderr
+    assert "caminho absoluto obrigatório" in result.stderr
+    assert list(workdir.iterdir()) == []
+
+
 def test_scripts_reject_relative_xdg_data_home(sandbox: Sandbox):
     workdir = sandbox.root / "cwd"
     workdir.mkdir()
@@ -913,7 +929,7 @@ def test_uninstall_removes_everything_and_preserves_config(sandbox: Sandbox):
     assert not sandbox.icon.exists()
     assert not (sandbox.autostart / "deskawake-daemon.desktop").exists()
     assert not (sandbox.autostart / "deskawake-widget.desktop").exists()
-    assert not state.parent.exists()
+    assert state.is_file()
     assert config.is_file()
 
 
@@ -929,16 +945,36 @@ def test_uninstall_is_idempotent(sandbox: Sandbox):
     assert sandbox.snapshot() == after_first
 
 
-def test_uninstall_purge_removes_config(sandbox: Sandbox):
+def test_uninstall_purge_removes_config_and_state(sandbox: Sandbox):
     assert sandbox.run("install.sh", "--only-mate").returncode == 0
     config_dir = sandbox.home / ".config" / "deskawake"
     config_dir.mkdir(parents=True, exist_ok=True)
     (config_dir / "config.json").write_text("{}", encoding="utf-8")
+    state_dir = sandbox.home / ".local" / "state" / "deskawake"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    (state_dir / "daemon.log").write_text("log\n", encoding="utf-8")
 
     result = sandbox.run("uninstall.sh", "--purge")
 
     assert result.returncode == 0, result.stderr
     assert not config_dir.exists()
+    assert not state_dir.exists()
+
+
+def test_uninstall_removes_legacy_service(sandbox: Sandbox):
+    legacy = (
+        sandbox.data
+        / "dbus-1"
+        / "services"
+        / "org.local.DeskAwake.service"
+    )
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text("[D-BUS Service]\n", encoding="utf-8")
+
+    result = sandbox.run("uninstall.sh")
+
+    assert result.returncode == 0, result.stderr
+    assert not legacy.exists()
 
 
 def test_uninstall_stops_daemon_by_quit(sandbox: Sandbox):
