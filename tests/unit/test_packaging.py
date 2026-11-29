@@ -181,11 +181,16 @@ def test_build_script_contract():
         "sha256sum",
         "__pycache__",
         "@EXEC@",
-        "pyproject.toml",
-        "plasmoid/metadata.json",
-        "packaging/debian/changelog",
+        "packaging/check-version.sh",
+        "msgfmt",
+        "deskawake-launch",
+        "br.com.manivasoftware.DeskAwake.metainfo.xml",
+        "usr/share/locale",
+        "etc/xdg/autostart",
     ):
         assert token in source
+
+    assert "/etc/xdg/autostart/" not in source.replace("etc/xdg/autostart", "")
 
     for forbidden in ("sudo", "debhelper", "fpm"):
         assert forbidden not in source
@@ -269,7 +274,8 @@ def test_verify_script_system_fallback():
     source = _repo_text("verify.sh")
 
     assert "/usr/bin/deskawake" in source
-    assert "/usr/share/dbus-1/services/org.local.DeskAwake.service" in source
+    assert "/usr/share/dbus-1/services/$APP_ID.service" in source
+    assert "/usr/bin/deskawake-launch" in source
 
     launcher = source.index('"$LAUNCHER"')
     share = source.index('"$SHARE/bin/deskawake"')
@@ -277,12 +283,11 @@ def test_verify_script_system_fallback():
     assert launcher < share < system
 
     user_service = source.index('"$SERVICE"')
-    system_service = source.index(
-        '"/usr/share/dbus-1/services/org.local.DeskAwake.service"'
-    )
+    system_service = source.index('"/usr/share/dbus-1/services/$APP_ID.service"')
     assert user_service < system_service
 
     assert "instalações per-user e system-wide" in source
+    assert "Flatpak instalado" in source
 
     message = next(line for line in source.splitlines() if "não instalado" in line)
     assert "./install.sh" in message
@@ -292,17 +297,49 @@ def test_verify_script_system_fallback():
 # --- Workflow de release ------------------------------------------------------
 
 
-def test_workflow_contract():
+def test_ci_workflow_contract():
+    source = _text(REPO_ROOT / ".github" / "workflows" / "ci.yml")
+
+    for token in (
+        "pull_request",
+        "workflow_dispatch",
+        "gettext",
+        "desktop-file-utils",
+        "appstream",
+        "dbus-x11",
+        "dbus-run-session",
+        "python -m pytest",
+        "desktop-file-validate",
+        "appstreamcli validate",
+        "packaging/check-po.sh",
+        "packaging/build-all.sh",
+        "deskawake-pr-",
+        "upload-artifact",
+    ):
+        assert token in source, token
+
+
+def test_flatpak_workflow_is_conditional():
+    source = _text(REPO_ROOT / ".github" / "workflows" / "flatpak.yml")
+
+    for token in (
+        "packaging/flatpak/br.com.manivasoftware.DeskAwake.yml",
+        "org.flatpak.Builder",
+        "flatpak-builder-lint",
+        "if:",
+    ):
+        assert token in source, token
+
+
+def test_release_workflow_contract():
     source = _text(REPO_ROOT / ".github" / "workflows" / "release.yml")
 
     for token in (
         'tags: ["v*"]',
         "workflow_dispatch",
-        "permissions:",
         "contents: write",
-        "ubuntu-latest",
         "fetch-depth: 0",
-        "packaging/build-deb.sh",
+        "packaging/build-all.sh",
         "packaging/test-deb.sh",
         "sha256sum -c SHA256SUMS",
         "gh release",
@@ -314,11 +351,12 @@ def test_workflow_contract():
         'test "$GITHUB_REF_NAME" = "v$VERSION"',
         "dist/deskawake_${VERSION}_all.deb",
         "dist/deskawake-${VERSION}.tar.gz",
+        "dist/br.com.manivasoftware.deskawake-${VERSION}.tar.gz",
         "dist/SHA256SUMS",
+        "flathub",
     ):
-        assert token in source
+        assert token in source, token
 
-    # workflow_dispatch não pode publicar release, mesmo apontando para uma tag.
     assert "github.event_name == 'push'" in source
     assert "gpg" not in source.lower()
 
@@ -332,8 +370,8 @@ def test_readmes_document_deb(name):
 
     for token in (
         ".deb",
-        "deskawake_0.1.0_all.deb",
-        "deskawake-0.1.0.tar.gz",
+        "deskawake_0.2.0_all.deb",
+        "deskawake-0.2.0.tar.gz",
         "SHA256SUMS",
         "sha256sum -c",
         "apt install",
@@ -357,3 +395,97 @@ def test_readmes_document_deb(name):
             "run `./uninstall.sh` before installing the `.deb`",
         ):
             assert token in source
+
+
+# --- Build do Plasmoid e build completo --------------------------------------
+
+
+def test_build_plasmoid_script_contract():
+    result = _bash_syntax(PACKAGING / "build-plasmoid.sh")
+
+    assert result.returncode == 0, result.stderr
+
+    source = _text(PACKAGING / "build-plasmoid.sh")
+    for token in (
+        "msgfmt",
+        "kpackagetool6",
+        "metadata.json",
+        "contents/ui/main.qml",
+        "LICENSE",
+        "br.com.manivasoftware.deskawake",
+        "plasma_applet_${PLASMOID_ID}",
+    ):
+        assert token in source, token
+
+
+def test_build_all_script_contract():
+    result = _bash_syntax(PACKAGING / "build-all.sh")
+
+    assert result.returncode == 0, result.stderr
+
+    source = _text(PACKAGING / "build-all.sh")
+    for token in (
+        "packaging/build-deb.sh",
+        "packaging/build-plasmoid.sh",
+        "deskawake_${VERSION}_all.deb",
+        "deskawake-${VERSION}.tar.gz",
+        "br.com.manivasoftware.deskawake-${VERSION}.tar.gz",
+        "sha256sum -c SHA256SUMS",
+    ):
+        assert token in source, token
+
+
+def test_packaging_helpers_are_executable():
+    for name in (
+        "check-version.sh",
+        "check-po.sh",
+        "update-po.sh",
+        "build-deb.sh",
+        "build-plasmoid.sh",
+        "build-all.sh",
+    ):
+        path = PACKAGING / name
+        assert path.is_file(), name
+        assert path.stat().st_mode & 0o111, name
+
+
+# --- Kit do Flatpak -----------------------------------------------------------
+
+
+def test_flatpak_kit_has_no_manifest():
+    assert not list((PACKAGING / "flatpak").glob("*.yml"))
+    assert not list((PACKAGING / "flatpak").glob("*.yaml"))
+
+
+def test_flatpak_kit_documents_constraints():
+    readme = _text(PACKAGING / "flatpak" / "README.md")
+    permissions = _text(PACKAGING / "flatpak" / "permissions.md")
+
+    assert "org.gnome.Platform//50" in readme
+    assert "dbus-python" in readme
+    assert "org.flatpak.Builder" in readme
+    assert "flatpak-builder-lint" in readme
+    assert "política de IA" in readme
+    assert "deskawake-launch" in readme
+
+    assert "--socket=x11" in permissions
+    assert "--share=ipc" in permissions
+    assert "--filesystem=xdg-config/autostart:create" in permissions
+    assert "Nunca" in permissions
+
+
+def test_flatpak_test_script_syntax_and_no_manifest():
+    result = _bash_syntax(PACKAGING / "flatpak" / "test-flatpak.sh")
+
+    assert result.returncode == 0, result.stderr
+    source = _text(PACKAGING / "flatpak" / "test-flatpak.sh")
+    assert "org.flatpak.Builder" in source
+    assert "flatpak-builder-lint" in source
+    assert "manifesto ausente" in source
+
+
+def test_build_plasmoid_cleanup_keeps_success_exit_status():
+    source = _text(PACKAGING / "build-plasmoid.sh")
+
+    assert '[[ -n "$PACKAGEROOT" && -d "$PACKAGEROOT" ]] && rm' not in source
+    assert 'if [[ -n "$PACKAGEROOT" && -d "$PACKAGEROOT" ]]; then' in source

@@ -43,7 +43,7 @@ def test_metadata_structure():
     metadata = _json(METADATA)
 
     assert metadata["KPackageStructure"] == "Plasma/Applet"
-    assert metadata["KPlugin"]["Id"] == "org.local.deskawake"
+    assert metadata["KPlugin"]["Id"] == "br.com.manivasoftware.deskawake"
 
     minimum = tuple(
         int(part) for part in metadata["X-Plasma-API-Minimum-Version"].split(".")
@@ -198,10 +198,10 @@ def test_main_qml_tooltip_contract():
 
     for token in (
         "PlasmaCore.ToolTipArea",
-        'mainText: "DeskAwake"',
-        'subText: root.state === "error" ? root.lastError : ""',
+        'mainText: i18n("DeskAwake")',
+        "subText:",
         "textFormat: Text.PlainText",
-        'active: root.state === "error"',
+        "active: !daemonWatcher.registered || root.state === \"error\"",
         "pillToolTip.containsMouse",
     ):
         assert token in source
@@ -267,8 +267,9 @@ def test_main_qml_hamburger_contract():
     for token in (
         "preventStealing: true",
         "hoverEnabled: true",
-        'PlasmaComponents.ToolTip.text: "Opções"',
-        "PlasmaComponents.ToolTip.visible: hamburgerMouse.containsMouse",
+        "PlasmaComponents.ToolTip.text:",
+        "root.autostartError",
+        "PlasmaComponents.ToolTip.visible:",
         "activeHamburgerWidth",
         "activeHamburgerHeight",
         "radius: 1",
@@ -299,18 +300,17 @@ def test_main_qml_menu_contract():
         assert token in source, token
 
     assert "Plasmoid.contextualActions: [ toggleAction, quitAction ]" in normalized
-    assert 'text: root.state === "on" ? "Desativar" : "Ativar"' in source
-    assert '"Ativar"' in source
-    assert '"Desativar"' in source
+    assert 'text: root.state === "on" ? i18n("Turn off") : i18n("Turn on")' in source
+    assert 'i18n("Turn on")' in source
+    assert 'i18n("Turn off")' in source
     assert "removeInternalAction" not in source
-    assert '"Tema"' not in source
-    assert '"Iniciar com o sistema"' not in source
+    assert 'i18n("Theme")' not in source
 
 
 def test_main_qml_has_no_static_toggle_label():
     source = _qml()
 
-    assert "Ativar/Desativar" not in source
+    assert "Turn on/Turn off" not in source
 
 
 def test_main_qml_adaptive_chip_samples_wallpaper():
@@ -378,6 +378,13 @@ def _function_body(source: str, name: str) -> str:
 
 def test_main_qml_dbus_contract():
     source = _qml()
+
+    for token in (
+        'serviceName: "br.com.manivasoftware.DeskAwake"',
+        'objectPath: "/br/com/manivasoftware/DeskAwake"',
+        'ifaceName: "br.com.manivasoftware.DeskAwake"',
+    ):
+        assert token in source
 
     for token in (
         'member: "GetState"',
@@ -559,3 +566,82 @@ def test_package_excludes_config_and_translations():
         "contents/ui/assets/deskawake.svg",
         "contents/ui/assets/spinner.svg",
     }
+
+
+def test_main_qml_autostart_menu_contract():
+    source = _qml()
+
+    for token in (
+        "checkable: true",
+        "checked: root.daemonAutostart",
+        'member: "GetDaemonAutostart"',
+        'member: "SetDaemonAutostart"',
+        "function requestDaemonAutostart",
+        "function syncDaemonAutostart",
+        "property bool daemonAutostart",
+        "autostartError",
+        "autostartErrorTimer",
+    ):
+        assert token in source, token
+
+
+def test_main_qml_autostart_guards_absent_daemon():
+    source = _qml()
+    sync = _function_body(source, "syncDaemonAutostart")
+    request = _function_body(source, "requestDaemonAutostart")
+
+    assert "daemonWatcher.registered" in sync
+    assert "return" in sync
+    assert "daemonWatcher.registered" in request
+    assert "return" in request
+
+
+def test_main_qml_autostart_reverts_on_error():
+    body = _function_body(_qml(), "requestDaemonAutostart")
+
+    assert "daemonAutostart = !enabled" in body
+    assert "autostartError = " in body
+    assert "requestDaemonAutostart" in body
+
+
+def test_main_qml_autostart_syncs_on_registration():
+    source = _qml()
+    watcher = re.search(
+        r"DBusServiceWatcher \{(.*?)\n    \}", source, re.DOTALL
+    )
+
+    assert watcher is not None
+    body = watcher.group(1)
+    assert "root.syncDaemonAutostart()" in body
+    assert "root.daemonAutostart = false" in body
+
+
+def test_main_qml_uses_i18n_for_visible_strings():
+    source = _qml()
+
+    for token in (
+        'i18n("DeskAwake")',
+        'i18n("Turn on")',
+        'i18n("Turn off")',
+        'i18n("Quit")',
+        'i18n("Options")',
+        'i18n("Start with the system")',
+    ):
+        assert token in source, token
+
+    assert source.count("i18n(") >= 6
+
+
+def test_main_qml_daemon_absent_state():
+    source = _qml()
+
+    assert "property string daemonHint" in source
+    assert "daemonHint" in source
+    assert "!daemonWatcher.registered" in source
+    assert "enabled: !root.callPending && daemonWatcher.registered" in source
+
+
+def test_main_qml_request_active_requires_daemon():
+    body = _function_body(_qml(), "requestActive")
+
+    assert "!daemonWatcher.registered" in body

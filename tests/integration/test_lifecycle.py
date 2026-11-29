@@ -33,7 +33,7 @@ def test_sigterm_releases_and_exits_zero(
     assert child not in helpers.inhibit_pids()
     entries = fake.entries()
     assert any(entry.get("method") == "UnInhibit" for entry in entries)
-    assert "sinal" in daemon.log_path.read_text(encoding="utf-8").lower()
+    assert "signal" in daemon.log_path.read_text(encoding="utf-8").lower()
 
 
 def test_sigint_releases_and_exits_zero(

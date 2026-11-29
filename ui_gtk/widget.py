@@ -16,17 +16,19 @@ gi.require_version("Pango", "1.0")
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
+from core import autostart
+from core.i18n import _
 from core.config import (
-    CONFIG_PATH,
     PILL_HEIGHT,
     PILL_WIDTH,
     VALID_THEMES,
+    config_path,
     default_position,
     load_config,
     save_config,
     validate_position,
 )
-from core.daemon import DBUS_NAME, INTERFACE, OBJECT_PATH
+from core.identity import DBUS_NAME, INTERFACE, OBJECT_PATH
 from ui_gtk.theme import (
     BOX_SPACING,
     NAME_SLOT_WIDTH,
@@ -49,30 +51,23 @@ LOGGER = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS_PATH = ROOT / "assets"
-AUTOSTART_PATH = Path("~/.config/autostart/deskawake-widget.desktop").expanduser()
-TEMPLATE_PATH = ROOT / "data" / "deskawake-widget.desktop"
 
 PUBLIC_STATES = frozenset({"on", "off", "error"})
 DRAG_THRESHOLD = 5
-ERROR_FALLBACK = "DeskAwake: erro sem detalhes"
+ERROR_FALLBACK = _("DeskAwake: error without details")
 STATE_CLASSES = ("state-on", "state-off", "state-error")
-HIDDEN_LINE = "Hidden=true"
-AUTOSTART_DISABLED_LINE = "X-GNOME-Autostart-enabled=false"
-DISABLED_AUTOSTART_LINES = frozenset(
-    {HIDDEN_LINE.lower(), AUTOSTART_DISABLED_LINE.lower()}
-)
 
 WINDOW_ACCESSIBLE_NAME = "DeskAwake"
-SWITCH_ACCESSIBLE_NAME = "DeskAwake: ativar/desativar"
+SWITCH_ACCESSIBLE_NAME = _("DeskAwake: enable/disable")
 POINTER_CURSOR_NAME = "pointer"
 
-ABOUT_COMMENTS = (
-    "Mantém a tela e o sistema acordados quando ativado.\n\n"
-    "Desenvolvido por Marcelo Silva · Maniva Software.\n"
-    "Licença MIT."
+ABOUT_COMMENTS = _(
+    "Keeps the screen and the system awake while active.\n\n"
+    "Developed by Marcelo Silva · Maniva Software.\n"
+    "MIT License."
 )
 ABOUT_REPOSITORY = "https://github.com/mhenrique94/deskawake"
-ABOUT_REPOSITORY_LABEL = "Repositório no GitHub"
+ABOUT_REPOSITORY_LABEL = _("GitHub repository")
 ABOUT_WEBSITE = "https://manivasoftware.com.br"
 ABOUT_WEBSITE_LABEL = "manivasoftware.com.br"
 ABOUT_ICON = "preferences-system-power-management"
@@ -233,19 +228,19 @@ class DeskAwakeWidget:
         self.menu.get_style_context().add_class("deskawake-menu")
         self.menu.attach_to_widget(self.window, None)
 
-        self.toggle_item = Gtk.MenuItem(label="Ativar")
+        self.toggle_item = Gtk.MenuItem(label=_("Turn on"))
         self.toggle_item.connect("activate", self._on_toggle_item)
         self.menu.append(self.toggle_item)
 
-        self.theme_item = Gtk.MenuItem(label="Tema")
+        self.theme_item = Gtk.MenuItem(label=_("Theme"))
         theme_menu = Gtk.Menu()
         theme_menu.get_style_context().add_class("deskawake-menu")
         self.theme_items: dict[str, Gtk.RadioMenuItem] = {}
         group = None
         for value, label in (
-            ("auto", "Automático"),
-            ("light", "Claro"),
-            ("dark", "Escuro"),
+            ("auto", _("Auto")),
+            ("light", _("Light")),
+            ("dark", _("Dark")),
         ):
             item = Gtk.RadioMenuItem(label=label)
             if group is None:
@@ -258,17 +253,19 @@ class DeskAwakeWidget:
         self.theme_item.set_submenu(theme_menu)
         self.menu.append(self.theme_item)
 
-        self.autostart_item = Gtk.CheckMenuItem(label="Iniciar com o sistema")
+        self.autostart_item = Gtk.CheckMenuItem(
+            label=_("Start with the system")
+        )
         self.autostart_item.connect("toggled", self._on_autostart_toggled)
         self.menu.append(self.autostart_item)
 
         self.menu.append(Gtk.SeparatorMenuItem())
 
-        self.about_item = Gtk.MenuItem(label="Sobre o DeskAwake…")
+        self.about_item = Gtk.MenuItem(label=_("About DeskAwake…"))
         self.about_item.connect("activate", lambda *_: self._show_about())
         self.menu.append(self.about_item)
 
-        self.quit_item = Gtk.MenuItem(label="Sair")
+        self.quit_item = Gtk.MenuItem(label=_("Quit"))
         self.quit_item.connect("activate", lambda *_: self._quit())
         self.menu.append(self.quit_item)
 
@@ -476,7 +473,7 @@ class DeskAwakeWidget:
 
     def _load_and_initialize_config(self) -> tuple[str, tuple[int, int]]:
         workareas = self._workareas()
-        existed = CONFIG_PATH.exists()
+        existed = config_path().exists()
         config = load_config()
         theme = config.get("theme", "auto")
         if theme not in VALID_THEMES:
@@ -750,7 +747,7 @@ class DeskAwakeWidget:
 
     def _update_menu(self) -> None:
         self.toggle_item.set_label(
-            "Desativar" if self.state == "on" else "Ativar"
+            _("Turn off") if self.state == "on" else _("Turn on")
         )
         self._updating_menu = True
         try:
@@ -920,96 +917,31 @@ class DeskAwakeWidget:
         enabled = bool(item.get_active())
         try:
             self._set_autostart(enabled)
-        except OSError:
+        except (autostart.AutostartError, OSError) as exc:
             self._updating_menu = True
             try:
                 item.set_active(not enabled)
             finally:
                 self._updating_menu = False
+            self._show_autostart_error(str(exc))
 
     def _autostart_enabled(self) -> bool:
-        try:
-            text = AUTOSTART_PATH.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            return False
-        for line in text.splitlines():
-            normalized = line.strip().lower()
-            if normalized in DISABLED_AUTOSTART_LINES:
-                return False
-        return True
-
-    def _exec_line(self) -> str:
-        binary = ROOT / "bin" / "deskawake"
-        path = str(binary)
-        if any(character.isspace() for character in path):
-            path = f'"{path}"'
-        return f"{path} ui"
+        return autostart.get_widget_autostart()
 
     def _set_autostart(self, enabled: bool) -> None:
-        if not enabled:
-            AUTOSTART_PATH.unlink(missing_ok=True)
-            return
+        autostart.set_widget_autostart(enabled)
 
-        exec_line = self._exec_line()
-        try:
-            template = TEMPLATE_PATH.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            template = None
-
-        if template is None:
-            lines = [
-                "[Desktop Entry]",
-                "Type=Application",
-                "Name=DeskAwake",
-                "Comment=Widget DeskAwake",
-                f"Exec={exec_line}",
-                "Terminal=false",
-                "X-GNOME-Autostart-enabled=true",
-            ]
-        else:
-            lines = template.splitlines()
-            if not any(
-                line.strip() == "[Desktop Entry]" for line in lines
-            ):
-                lines.insert(0, "[Desktop Entry]")
-            updated = []
-            has_exec = False
-            has_enabled = False
-            for line in lines:
-                if "=" not in line:
-                    updated.append(line)
-                    continue
-                key, value = line.split("=", 1)
-                normalized = key.strip().lower()
-                if normalized == "hidden" and value.strip().lower() == "true":
-                    continue
-                if normalized == "exec":
-                    updated.append(f"Exec={exec_line}")
-                    has_exec = True
-                    continue
-                if normalized == "x-gnome-autostart-enabled":
-                    updated.append("X-GNOME-Autostart-enabled=true")
-                    has_enabled = True
-                    continue
-                updated.append(line)
-            if not has_exec:
-                updated.append(f"Exec={exec_line}")
-            if not has_enabled:
-                updated.append("X-GNOME-Autostart-enabled=true")
-            lines = updated
-
-        content = "\n".join(lines) + "\n"
-        AUTOSTART_PATH.parent.mkdir(parents=True, exist_ok=True)
-        temporary = AUTOSTART_PATH.with_name(AUTOSTART_PATH.name + ".tmp")
-        try:
-            temporary.write_text(content, encoding="utf-8")
-            os.replace(temporary, AUTOSTART_PATH)
-        except OSError:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
-            raise
+    def _show_autostart_error(self, detail: str) -> None:
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            message_type=Gtk.MessageType.ERROR,
+            buttons=Gtk.ButtonsType.CLOSE,
+            text=_("DeskAwake: failed to change autostart"),
+        )
+        dialog.format_secondary_text(detail)
+        dialog.run()
+        dialog.destroy()
 
     def _quit(self) -> None:
         self._quitting = True

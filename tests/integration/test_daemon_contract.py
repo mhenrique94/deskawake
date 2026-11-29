@@ -243,3 +243,93 @@ def test_name_visible_implies_object_ready(daemon_factory, control_bus):
 
     assert control_bus.name_has_owner(DBUS_NAME) is True
     assert daemon.state() == "off"
+
+
+def test_default_log_path_uses_xdg_state_home(monkeypatch, tmp_path):
+    import core.daemon
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+
+    assert core.daemon._default_log_path() == (
+        tmp_path / "deskawake" / "daemon.log"
+    )
+
+
+def test_daemon_log_lines_are_english(daemon_factory):
+    daemon = daemon_factory(confirm_delay=0)
+
+    assert wait_until(
+        lambda: "DeskAwake daemon started"
+        in daemon.log_path.read_text(encoding="utf-8"),
+        timeout=3,
+    )
+
+    daemon.quit()
+    daemon.wait_exit(timeout=5)
+
+    text = daemon.log_path.read_text(encoding="utf-8")
+    assert "DeskAwake daemon stopped" in text
+    for portuguese in ("iniciado", "encerrado", "solicitado", "estado público"):
+        assert portuguese not in text
+
+
+def test_daemon_autostart_defaults_to_false(daemon_factory):
+    daemon = daemon_factory(confirm_delay=0)
+
+    assert daemon.get_daemon_autostart() is False
+
+
+def test_set_daemon_autostart_writes_and_removes(daemon_factory):
+    daemon = daemon_factory(confirm_delay=0)
+    autostart_file = (
+        daemon.home / ".config" / "autostart" / "deskawake-daemon.desktop"
+    )
+
+    assert daemon.set_daemon_autostart(True) is True
+    assert daemon.get_daemon_autostart() is True
+    assert autostart_file.is_file()
+    assert "--daemon-only" in autostart_file.read_text(encoding="utf-8")
+
+    assert daemon.set_daemon_autostart(False) is False
+    assert daemon.get_daemon_autostart() is False
+    assert not autostart_file.exists()
+
+
+def test_autostart_failure_raises_contract_error(daemon_factory):
+    import dbus
+    import pytest
+    from core import identity
+
+    daemon = daemon_factory(confirm_delay=0)
+    directory = daemon.home / ".config" / "autostart"
+    directory.mkdir(parents=True)
+    directory.chmod(0o500)
+    try:
+        with pytest.raises(dbus.DBusException) as excinfo:
+            daemon.set_daemon_autostart(True)
+        assert excinfo.value.get_dbus_name() == identity.AUTOSTART_ERROR
+    finally:
+        directory.chmod(0o700)
+
+    assert daemon.state() == "off"
+    assert daemon.get_daemon_autostart() is False
+
+
+def test_autostart_directory_creation_failure_uses_contract_error(
+    daemon_factory, tmp_path
+):
+    import dbus
+    import pytest
+    from core import identity
+
+    blocker = tmp_path / "config-file"
+    blocker.write_text("x", encoding="utf-8")
+    daemon = daemon_factory(
+        confirm_delay=0,
+        env_extra={"XDG_CONFIG_HOME": str(blocker)},
+    )
+
+    with pytest.raises(dbus.DBusException) as excinfo:
+        daemon.set_daemon_autostart(True)
+    assert excinfo.value.get_dbus_name() == identity.AUTOSTART_ERROR
+    assert daemon.state() == "off"

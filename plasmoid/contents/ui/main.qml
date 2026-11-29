@@ -11,9 +11,9 @@ import org.kde.plasma.workspace.dbus as DBus
 PlasmoidItem {
     id: root
 
-    readonly property string serviceName: "org.local.DeskAwake"
-    readonly property string objectPath: "/org/local/DeskAwake"
-    readonly property string ifaceName: "org.local.DeskAwake"
+    readonly property string serviceName: "br.com.manivasoftware.DeskAwake"
+    readonly property string objectPath: "/br/com/manivasoftware/DeskAwake"
+    readonly property string ifaceName: "br.com.manivasoftware.DeskAwake"
     readonly property int verifyWindowMs: 6000
 
     Layout.minimumWidth: 168
@@ -57,6 +57,9 @@ PlasmoidItem {
     property bool callPending: false
     property bool verifying: false
     property int callToken: 0
+    property bool daemonAutostart: false
+    property string autostartError: ""
+    readonly property string daemonHint: i18n("The DeskAwake daemon is not running. Install the DeskAwake package and try again.")
 
     property int sampleToken: 0
     property string detectedVariant: ""
@@ -102,8 +105,10 @@ PlasmoidItem {
     }
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    toolTipMainText: "DeskAwake"
-    toolTipSubText: root.state === "error" ? root.lastError : ""
+    toolTipMainText: i18n("DeskAwake")
+    toolTipSubText: !daemonWatcher.registered
+        ? root.daemonHint
+        : (root.state === "error" ? root.lastError : "")
     toolTipTextFormat: Text.PlainText
 
     onWidthChanged: root.scheduleWallpaperSample()
@@ -161,6 +166,13 @@ PlasmoidItem {
         onTriggered: root.stopVerification()
     }
 
+    Timer {
+        id: autostartErrorTimer
+        interval: 6000
+        repeat: false
+        onTriggered: root.autostartError = ""
+    }
+
     Image {
         id: grabSnapshot
         visible: false
@@ -214,10 +226,12 @@ PlasmoidItem {
     PlasmaCore.ToolTipArea {
         id: pillToolTip
         anchors.fill: parent
-        mainText: "DeskAwake"
-        subText: root.state === "error" ? root.lastError : ""
+        mainText: i18n("DeskAwake")
+        subText: !daemonWatcher.registered
+            ? root.daemonHint
+            : (root.state === "error" ? root.lastError : "")
         textFormat: Text.PlainText
-        active: root.state === "error"
+        active: !daemonWatcher.registered || root.state === "error"
         location: Plasmoid.location
 
         Kirigami.ShadowedRectangle {
@@ -295,7 +309,7 @@ PlasmoidItem {
 
                     Text {
                         id: nameLabel
-                        text: "DeskAwake"
+                        text: i18n("DeskAwake")
                         font.family: Kirigami.Theme.defaultFont.family
                         font.pixelSize: root.namePixelSize
                         font.weight: Font.DemiBold
@@ -352,7 +366,7 @@ PlasmoidItem {
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.LeftButton
-                            enabled: !root.callPending
+                            enabled: !root.callPending && daemonWatcher.registered
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.requestActive(root.state !== "on")
                         }
@@ -460,8 +474,11 @@ PlasmoidItem {
                     preventStealing: true
                     cursorShape: Qt.PointingHandCursor
                     PlasmaComponents.ToolTip.delay: 500
-                    PlasmaComponents.ToolTip.text: "Opções"
-                    PlasmaComponents.ToolTip.visible: hamburgerMouse.containsMouse && !optionsMenu.opened
+                    PlasmaComponents.ToolTip.text: root.autostartError !== ""
+                        ? root.autostartError
+                        : i18n("Options")
+                    PlasmaComponents.ToolTip.visible: (hamburgerMouse.containsMouse || root.autostartError !== "")
+                        && !optionsMenu.opened
                     onClicked: optionsMenu.popup()
                 }
 
@@ -475,6 +492,14 @@ PlasmoidItem {
                         text: toggleAction.text
                         enabled: toggleAction.enabled
                         onTriggered: toggleAction.trigger()
+                    }
+
+                    PlasmaComponents.MenuItem {
+                        text: i18n("Start with the system")
+                        checkable: true
+                        checked: root.daemonAutostart
+                        enabled: daemonWatcher.registered && !root.callPending
+                        onTriggered: root.requestDaemonAutostart(!root.daemonAutostart)
                     }
 
                     PlasmaComponents.MenuItem {
@@ -503,15 +528,15 @@ PlasmoidItem {
 
     PlasmaCore.Action {
         id: toggleAction
-        text: root.state === "on" ? "Desativar" : "Ativar"
-        enabled: !root.callPending
+        text: root.state === "on" ? i18n("Turn off") : i18n("Turn on")
+        enabled: !root.callPending && daemonWatcher.registered
         onTriggered: root.requestActive(root.state !== "on")
     }
 
     PlasmaCore.Action {
         id: quitAction
-        text: "Sair"
-        enabled: !root.callPending
+        text: i18n("Quit")
+        enabled: !root.callPending && daemonWatcher.registered
         onTriggered: root.quitDaemon()
     }
 
@@ -541,10 +566,13 @@ PlasmoidItem {
         onRegisteredChanged: {
             if (registered) {
                 root.syncFromDaemon()
+                root.syncDaemonAutostart()
             } else {
                 root.invalidateCalls()
                 root.applyState("off")
                 root.lastError = ""
+                root.daemonAutostart = false
+                root.autostartError = ""
             }
         }
     }
@@ -793,7 +821,7 @@ PlasmoidItem {
     }
 
     function requestActive(active) {
-        if (root.callPending) {
+        if (!daemonWatcher.registered || root.callPending) {
             return
         }
 
@@ -851,6 +879,64 @@ PlasmoidItem {
         root.callPending = false
         root.verifying = false
         verifyTimer.stop()
+    }
+
+    function syncDaemonAutostart() {
+        if (!daemonWatcher.registered) {
+            root.daemonAutostart = false
+            return
+        }
+
+        const token = root.callToken
+
+        DBus.SessionBus.asyncCall({
+            service: root.serviceName,
+            path: root.objectPath,
+            iface: root.ifaceName,
+            member: "GetDaemonAutostart"
+        }, function (reply) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonAutostart = Boolean(reply.value)
+        }, function (error) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonAutostart = false
+            console.warn("DeskAwake: falha ao consultar o autostart:", error.message)
+        })
+    }
+
+    function requestDaemonAutostart(enabled) {
+        if (!daemonWatcher.registered || root.callPending) {
+            return
+        }
+
+        const token = root.callToken
+
+        DBus.SessionBus.asyncCall({
+            service: root.serviceName,
+            path: root.objectPath,
+            iface: root.ifaceName,
+            member: "SetDaemonAutostart",
+            signature: "(b)",
+            arguments: [new DBus.bool(enabled)]
+        }, function (reply) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonAutostart = Boolean(reply.value)
+            root.autostartError = ""
+        }, function (error) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonAutostart = !enabled
+            root.autostartError = String(error.message)
+            autostartErrorTimer.restart()
+            console.warn("DeskAwake: falha ao alterar o autostart:", error.message)
+        })
     }
 
     function quitDaemon() {
@@ -911,8 +997,10 @@ PlasmoidItem {
         root.scheduleWallpaperSample()
         if (daemonWatcher.registered) {
             root.syncFromDaemon()
+            root.syncDaemonAutostart()
         } else {
             root.applyState("off")
+            root.daemonAutostart = false
         }
     }
 }

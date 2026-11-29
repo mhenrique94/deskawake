@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>br.com.manivasoftware.DeskAwake</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>DeskAwake</name>
+  <summary>Keeps the screen and the system awake while active</summary>
+  <summary xml:lang="pt_BR">Mantém a tela e o sistema acordados quando ativado</summary>
+
+  <description>
+    <p>
+      DeskAwake keeps the screen unlocked and the system awake while it is
+      active. Use the switch in the widget, the Plasma applet or the command
+      line to turn it on and off.
+    </p>
+    <p>
+      It inhibits only idle behavior. Closing the lid or suspending the system
+      manually still works as configured in the desktop.
+    </p>
+    <p xml:lang="pt_BR">
+      O DeskAwake mantém a tela desbloqueada e o sistema acordado enquanto
+      estiver ativo. Use o interruptor do widget, do Plasmoid ou da linha de
+      comando para ligar e desligar.
+    </p>
+    <p xml:lang="pt_BR">
+      Ele inibe apenas o comportamento de ociosidade. Fechar a tampa ou
+      suspender o sistema manualmente continua funcionando conforme a
+      configuração do desktop.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">br.com.manivasoftware.DeskAwake.desktop</launchable>
+
+  <url type="homepage">https://manivasoftware.com.br</url>
+  <url type="bugtracker">https://github.com/mhenrique94/deskawake/issues</url>
+  <url type="vcs-browser">https://github.com/mhenrique94/deskawake</url>
+
+  <developer id="br.com.manivasoftware">
+    <name>Maniva Software</name>
+  </developer>
+
+  <categories>
+    <category>Utility</category>
+  </categories>
+
+  <provides>
+    <binary>deskawake</binary>
+    <binary>deskawake-launch</binary>
+  </provides>
+
+  <screenshots>
+    <screenshot type="default">
+      <image type="source">https://raw.githubusercontent.com/mhenrique94/deskawake/main/assets/screenshots/mate-widget.png</image>
+      <caption>The DeskAwake widget on MATE</caption>
+      <caption xml:lang="pt_BR">O widget do DeskAwake no MATE</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/mhenrique94/deskawake/main/assets/screenshots/plasma-plasmoid.png</image>
+      <caption>The DeskAwake applet on Plasma</caption>
+      <caption xml:lang="pt_BR">O Plasmoid do DeskAwake no Plasma</caption>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.2.0" date="2026-11-29">
+      <description>
+        <p>Distribution through the KDE Store and Flatpak, English and Brazilian Portuguese translations, and autostart controlled by the toggles.</p>
+      </description>
+    </release>
+  </releases>
+</component>

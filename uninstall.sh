@@ -2,18 +2,26 @@
 set -euo pipefail
 umask 022
 
-SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/deskawake"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+SHARE="$DATA_HOME/deskawake"
 BIN_DIR="$HOME/.local/bin"
-SERVICE="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services/org.local.DeskAwake.service"
-AUTOSTART_DIR="$HOME/.config/autostart"
-STATE_DIR="$HOME/.local/state/deskawake"
-CONFIG_DIR="$HOME/.config/deskawake"
-PLASMOID_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/org.local.deskawake"
+SERVICE="$DATA_HOME/dbus-1/services/br.com.manivasoftware.DeskAwake.service"
+DESKTOP_FILE="$DATA_HOME/applications/br.com.manivasoftware.DeskAwake.desktop"
+METAINFO_FILE="$DATA_HOME/metainfo/br.com.manivasoftware.DeskAwake.metainfo.xml"
+ICON_FILE="$DATA_HOME/icons/hicolor/scalable/apps/br.com.manivasoftware.DeskAwake.svg"
+AUTOSTART_DIR="$CONFIG_HOME/autostart"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/deskawake"
+CONFIG_DIR="$CONFIG_HOME/deskawake"
+PLASMOID_ID="br.com.manivasoftware.deskawake"
+LEGACY_PLASMOID_ID="org.local.deskawake"
+PLASMOID_DIR="$DATA_HOME/plasma/plasmoids/$PLASMOID_ID"
+LEGACY_PLASMOID_DIR="$DATA_HOME/plasma/plasmoids/$LEGACY_PLASMOID_ID"
 KPKG_TOOL=${KPKG_TOOL:-kpackagetool6}
 
-DAEMON_NAME="org.local.DeskAwake"
-UI_NAME="org.local.DeskAwake.Ui"
-DAEMON_OBJECT="/org/local/DeskAwake"
+DAEMON_NAME="br.com.manivasoftware.DeskAwake"
+UI_NAME="br.com.manivasoftware.DeskAwake.Ui"
+DAEMON_OBJECT="/br/com/manivasoftware/DeskAwake"
 PURGE=0
 PLASMOID_FAILED=0
 GDBUS_BIN="$(command -v gdbus 2>/dev/null || true)"
@@ -73,6 +81,16 @@ fi
 
 if [[ -n "${XDG_DATA_HOME:-}" && "$XDG_DATA_HOME" != /* ]]; then
     printf 'uninstall.sh: XDG_DATA_HOME inválido; caminho absoluto obrigatório\n' >&2
+    exit 2
+fi
+
+if [[ -n "${XDG_CONFIG_HOME:-}" && "$XDG_CONFIG_HOME" != /* ]]; then
+    printf 'uninstall.sh: XDG_CONFIG_HOME inválido; caminho absoluto obrigatório\n' >&2
+    exit 2
+fi
+
+if [[ -n "${XDG_STATE_HOME:-}" && "$XDG_STATE_HOME" != /* ]]; then
+    printf 'uninstall.sh: XDG_STATE_HOME inválido; caminho absoluto obrigatório\n' >&2
     exit 2
 fi
 
@@ -160,21 +178,26 @@ terminate_name() {
     fi
 }
 
-remove_plasmoid() {
-    if [[ -d "$PLASMOID_DIR" ]]; then
-        if command -v "$KPKG_TOOL" >/dev/null 2>&1; then
-            "$KPKG_TOOL" -t Plasma/Applet -r org.local.deskawake \
-                >/dev/null 2>&1 || true
-        fi
-        if [[ -d "$PLASMOID_DIR" ]]; then
-            rm -rf -- "$PLASMOID_DIR" 2>/dev/null || true
-        fi
-    fi
+remove_one_plasmoid() {
+    local directory="$1"
+    local plugin_id="$2"
 
-    if [[ -d "$PLASMOID_DIR" ]]; then
-        warn "não foi possível remover o Plasmoid em \"$PLASMOID_DIR\""
+    [[ -d "$directory" ]] || return 0
+    if command -v "$KPKG_TOOL" >/dev/null 2>&1; then
+        "$KPKG_TOOL" -t Plasma/Applet -r "$plugin_id" >/dev/null 2>&1 || true
+    fi
+    if [[ -d "$directory" ]]; then
+        rm -rf -- "$directory" 2>/dev/null || true
+    fi
+    if [[ -d "$directory" ]]; then
+        warn "não foi possível remover o Plasmoid em \"$directory\""
         PLASMOID_FAILED=1
     fi
+}
+
+remove_plasmoid() {
+    remove_one_plasmoid "$PLASMOID_DIR" "$PLASMOID_ID"
+    remove_one_plasmoid "$LEGACY_PLASMOID_DIR" "$LEGACY_PLASMOID_ID"
 }
 
 terminate_name "$DAEMON_NAME" yes
@@ -182,13 +205,18 @@ terminate_name "$UI_NAME" no
 remove_plasmoid
 
 rm -f -- "$SERVICE"
+rm -f -- "$DATA_HOME/dbus-1/services/org.local.DeskAwake.service"
+rm -f -- "$DESKTOP_FILE"
+rm -f -- "$METAINFO_FILE"
+rm -f -- "$ICON_FILE"
 rm -f -- "$AUTOSTART_DIR/deskawake-daemon.desktop"
 rm -f -- "$AUTOSTART_DIR/deskawake-widget.desktop"
 rm -f -- "$BIN_DIR/deskawake"
+rm -f -- "$BIN_DIR/deskawake-launch"
 rm -rf -- "$SHARE"
-rm -rf -- "$STATE_DIR"
 
 if ((PURGE)); then
+    rm -rf -- "$STATE_DIR"
     rm -rf -- "$CONFIG_DIR"
 fi
 
@@ -198,9 +226,9 @@ if command -v systemd-inhibit >/dev/null 2>&1 \
 fi
 
 if ((PURGE)); then
-    log "configuração removida: \"$CONFIG_DIR\""
+    log "configuração e estado removidos: \"$CONFIG_DIR\", \"$STATE_DIR\""
 else
-    log "configuração preservada: \"$CONFIG_DIR\" (use --purge para remover)"
+    log "configuração e estado preservados: \"$CONFIG_DIR\", \"$STATE_DIR\" (use --purge para remover)"
 fi
 
 if ((PLASMOID_FAILED)); then

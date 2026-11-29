@@ -97,6 +97,14 @@ class FakeBus:
         self.get_dbus_method_calls = []
         self.calls = []
         self._proxies = {}
+        self.signal_receivers = []
+        self.removed_signal_receivers = []
+
+    def add_signal_receiver(self, handler, **kwargs):
+        self.signal_receivers.append((handler, kwargs))
+
+    def remove_signal_receiver(self, handler, **kwargs):
+        self.removed_signal_receivers.append((handler, kwargs))
 
     def name_has_owner(self, name):
         self.name_has_owner_calls.append(name)
@@ -628,6 +636,12 @@ class DaemonHandle:
     def toggle(self):
         return str(self._call("Toggle"))
 
+    def get_daemon_autostart(self):
+        return bool(self._call("GetDaemonAutostart"))
+
+    def set_daemon_autostart(self, enabled):
+        return bool(self._call("SetDaemonAutostart", dbus.Boolean(enabled)))
+
     def quit(self):
         try:
             self._call("Quit")
@@ -690,6 +704,8 @@ def start_daemon(
     stderr_file = open(stderr_path, "w", encoding="utf-8")
     env = os.environ.copy()
     env["HOME"] = str(home_path)
+    env["XDG_CONFIG_HOME"] = str(home_path / ".config")
+    env["XDG_STATE_HOME"] = str(home_path / ".local" / "state")
     if env_extra:
         env.update({key: str(value) for key, value in env_extra.items()})
     explicit_address = (env_extra or {}).get("DBUS_SESSION_BUS_ADDRESS")

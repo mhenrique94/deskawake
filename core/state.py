@@ -4,6 +4,8 @@ import logging
 from enum import Enum
 from typing import Callable
 
+from core.i18n import _
+
 logger = logging.getLogger(__name__)
 
 
@@ -62,8 +64,8 @@ class StateMachine:
             return self.public_state
         if self._systemd is None or self._screen is None:
             raise RuntimeError(
-                "StateMachine.activate() requer os inibidores injetados "
-                "(systemd e screen)"
+                "StateMachine.activate() requires the injected inhibitors "
+                "(systemd and screen)"
             )
 
         previous_public = self.public_state
@@ -115,7 +117,7 @@ class StateMachine:
         try:
             self._cancel(source_id)
         except Exception as exc:
-            logger.warning("falha ao cancelar a verificação pendente: %s", exc)
+            logger.warning("failed to cancel the pending verification: %s", exc)
 
     def handle_dependency_lost(self, reason: str) -> None:
         if self._state is not State.ON:
@@ -136,10 +138,11 @@ class StateMachine:
 
         self._safe_release()
         if not self._start_inhibitors(
-            "falha ao recuperar a inibição de tela"
+            _("failed to recover the screen inhibition")
         ):
             logger.error(
-                "falha ao recuperar a inibição de tela: %s", self._last_error
+                "failed to recover the screen inhibition: %s",
+                self._last_error,
             )
             return
         self._mark_on()
@@ -154,7 +157,7 @@ class StateMachine:
     # --- internos ---------------------------------------------------------
 
     def _start_inhibitors(
-        self, fallback_reason: str = "falha ao ativar o DeskAwake"
+        self, fallback_reason: str = _("failed to activate DeskAwake")
     ) -> bool:
         started_child = False
         try:
@@ -185,7 +188,7 @@ class StateMachine:
         try:
             self._screen.release()
         except Exception as exc:
-            logger.warning("falha ao liberar a inibição de tela: %s", exc)
+            logger.warning("failed to release the screen inhibition: %s", exc)
 
     def _safe_stop_child(self) -> None:
         if self._systemd is None:
@@ -193,7 +196,7 @@ class StateMachine:
         try:
             self._systemd.stop()
         except Exception as exc:
-            logger.warning("falha ao encerrar o systemd-inhibit: %s", exc)
+            logger.warning("failed to stop systemd-inhibit: %s", exc)
 
     def _schedule_verification(self) -> None:
         self.cancel_pending_verification()
@@ -203,7 +206,7 @@ class StateMachine:
             )
         except Exception as exc:
             self._verify_source = None
-            logger.warning("falha ao agendar a verificação da inibição: %s", exc)
+            logger.warning("failed to schedule the inhibition verification: %s", exc)
 
     def _on_verify(self) -> bool:
         self._verify_source = None
@@ -212,14 +215,14 @@ class StateMachine:
         try:
             confirmed = bool(self._screen.confirm())
         except Exception as exc:
-            logger.warning("falha ao confirmar a inibição de tela: %s", exc)
+            logger.warning("failed to confirm the screen inhibition: %s", exc)
             confirmed = False
         if confirmed:
             return False
 
         self._safe_release()
         self._safe_stop_child()
-        self._last_error = "a inibição de tela não foi confirmada"
+        self._last_error = _("the screen inhibition was not confirmed")
         self._state = State.ERROR
         self._awaiting_dependency_return = False
         self._on_change("error")

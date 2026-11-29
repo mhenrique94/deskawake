@@ -1,3 +1,13 @@
+deskawake (0.2.0) unstable; urgency=medium
+
+  * Distribuição na KDE Store e no Flathub.
+  * Novos IDs br.com.manivasoftware.DeskAwake e br.com.manivasoftware.deskawake.
+  * Traduções em inglês (padrão) e português do Brasil.
+  * Autostart opt-in pelos toggles do widget e do Plasmoid.
+  * Launcher universal, metadados AppStream e ícone próprio.
+
+ -- Marcelo Silva <contato@manivasoftware.com.br>  Sat, 29 Nov 2026 00:00:00 -0300
+
 deskawake (0.1.0) unstable; urgency=medium
 
   * Versão inicial com daemon D-Bus, widget GTK3 e Plasmoid.

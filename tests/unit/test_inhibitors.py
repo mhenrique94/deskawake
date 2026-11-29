@@ -316,16 +316,17 @@ def test_fdo_inhibit_failure_falls_through_to_mate(fake_bus):
     assert _calls_to(bus, FDO_NAME, "UnInhibit") == []
 
 
-def test_no_backend_raises_inhibit_error_with_reasons(fake_bus):
+def test_no_backend_raises_inhibit_error_with_reasons(fake_bus, caplog):
     screen = _make_screen(fake_bus())
 
-    with pytest.raises(InhibitError) as excinfo:
-        screen.acquire()
+    with caplog.at_level(logging.ERROR, logger="core.inhibitors"):
+        with pytest.raises(InhibitError) as excinfo:
+            screen.acquire()
 
-    message = str(excinfo.value)
-    assert "fdo" in message
-    assert "mate" in message
-    assert "gsm" in message
+    assert str(excinfo.value) == "no screen inhibitor backend available"
+    assert "fdo" in caplog.text
+    assert "mate" in caplog.text
+    assert "gsm" in caplog.text
     assert screen.cookie is None
 
 
@@ -764,3 +765,17 @@ def test_acquire_releases_previous_cookie(fake_bus, fake_method):
     uninhibit = _calls_to(bus, FDO_NAME, "UnInhibit")
     assert len(uninhibit) == 1
     assert int(uninhibit[0][3][0]) == 9
+
+
+def test_screen_watch_names_covers_native_chain(fake_bus):
+    screen = _make_screen(fake_bus())
+
+    assert screen.watch_names() == frozenset(
+        {FDO_NAME, MATE_NAME, GSM_NAME, PA_NAME}
+    )
+
+
+def test_screen_set_lost_callback_is_noop(fake_bus):
+    screen = _make_screen(fake_bus())
+
+    assert screen.set_lost_callback(lambda reason: None) is None

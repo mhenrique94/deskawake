@@ -1,13 +1,13 @@
 {
   "KPackageStructure": "Plasma/Applet",
   "KPlugin": {
-    "Id": "org.local.deskawake",
+    "Id": "br.com.manivasoftware.deskawake",
     "Name": "DeskAwake",
-    "Description": "Impede que a tela bloqueie ou a máquina suspenda por inatividade.",
+    "Description": "Keeps the screen and the system awake while active.",
     "Icon": "preferences-system-power-management",
     "Category": "System Information",
     "License": "MIT",
-    "Version": "0.1.0",
+    "Version": "0.2.0",
     "Authors": [
       {
         "Name": "Marcelo Silva"
