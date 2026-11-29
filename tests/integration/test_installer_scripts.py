@@ -301,6 +301,8 @@ def sandbox(tmp_path: Path) -> Sandbox:
         "KPKG_LOG",
         "GDBUS_LOG",
         "GDBUS_STATE",
+        "XDG_CONFIG_HOME",
+        "XDG_STATE_HOME",
     ):
         env.pop(name, None)
 

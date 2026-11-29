@@ -696,6 +696,8 @@ def start_daemon(
     stderr_file = open(stderr_path, "w", encoding="utf-8")
     env = os.environ.copy()
     env["HOME"] = str(home_path)
+    env["XDG_CONFIG_HOME"] = str(home_path / ".config")
+    env["XDG_STATE_HOME"] = str(home_path / ".local" / "state")
     if env_extra:
         env.update({key: str(value) for key, value in env_extra.items()})
     explicit_address = (env_extra or {}).get("DBUS_SESSION_BUS_ADDRESS")

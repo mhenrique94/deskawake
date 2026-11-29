@@ -9,17 +9,26 @@ permissions:
 
 jobs:
   flatpak:
-    if: ${{ hashFiles('packaging/flatpak/br.com.manivasoftware.DeskAwake.yml') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verificar manifesto
+        id: manifest
+        run: |
+          if [ -f packaging/flatpak/br.com.manivasoftware.DeskAwake.yml ]; then
+            echo "present=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=no" >> "$GITHUB_OUTPUT"
+          fi
       - name: Instalar Flatpak e o builder
+        if: steps.manifest.outputs.present == 'yes'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends flatpak
           flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install -y --user flathub org.flatpak.Builder
       - name: Build e lint do manifesto
+        if: steps.manifest.outputs.present == 'yes'
         run: |
           flatpak run --command=flatpak-builder org.flatpak.Builder \
             --user --install --force-clean build-dir \
