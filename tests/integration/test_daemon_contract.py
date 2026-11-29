@@ -243,3 +243,31 @@ def test_name_visible_implies_object_ready(daemon_factory, control_bus):
 
     assert control_bus.name_has_owner(DBUS_NAME) is True
     assert daemon.state() == "off"
+
+
+def test_default_log_path_uses_xdg_state_home(monkeypatch, tmp_path):
+    import core.daemon
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+
+    assert core.daemon._default_log_path() == (
+        tmp_path / "deskawake" / "daemon.log"
+    )
+
+
+def test_daemon_log_lines_are_english(daemon_factory):
+    daemon = daemon_factory(confirm_delay=0)
+
+    assert wait_until(
+        lambda: "DeskAwake daemon started"
+        in daemon.log_path.read_text(encoding="utf-8"),
+        timeout=3,
+    )
+
+    daemon.quit()
+    daemon.wait_exit(timeout=5)
+
+    text = daemon.log_path.read_text(encoding="utf-8")
+    assert "DeskAwake daemon stopped" in text
+    for portuguese in ("iniciado", "encerrado", "solicitado", "estado público"):
+        assert portuguese not in text

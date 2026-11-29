@@ -43,7 +43,7 @@ def test_metadata_structure():
     metadata = _json(METADATA)
 
     assert metadata["KPackageStructure"] == "Plasma/Applet"
-    assert metadata["KPlugin"]["Id"] == "org.local.deskawake"
+    assert metadata["KPlugin"]["Id"] == "br.com.manivasoftware.deskawake"
 
     minimum = tuple(
         int(part) for part in metadata["X-Plasma-API-Minimum-Version"].split(".")
@@ -378,6 +378,13 @@ def _function_body(source: str, name: str) -> str:
 
 def test_main_qml_dbus_contract():
     source = _qml()
+
+    for token in (
+        'serviceName: "br.com.manivasoftware.DeskAwake"',
+        'objectPath: "/br/com/manivasoftware/DeskAwake"',
+        'ifaceName: "br.com.manivasoftware.DeskAwake"',
+    ):
+        assert token in source
 
     for token in (
         'member: "GetState"',

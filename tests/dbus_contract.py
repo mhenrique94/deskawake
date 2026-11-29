@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-DAEMON_NAME = "org.local.DeskAwake"
-DAEMON_PATH = "/org/local/DeskAwake"
-DAEMON_IFACE = "org.local.DeskAwake"
+DAEMON_NAME = "br.com.manivasoftware.DeskAwake"
+DAEMON_PATH = "/br/com/manivasoftware/DeskAwake"
+DAEMON_IFACE = "br.com.manivasoftware.DeskAwake"
 
 BACKEND_NAMES = {
     "fdo": "org.freedesktop.ScreenSaver",

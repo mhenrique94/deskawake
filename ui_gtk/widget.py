@@ -26,7 +26,7 @@ from core.config import (
     save_config,
     validate_position,
 )
-from core.daemon import DBUS_NAME, INTERFACE, OBJECT_PATH
+from core.identity import DBUS_NAME, INTERFACE, OBJECT_PATH
 from ui_gtk.theme import (
     BOX_SPACING,
     NAME_SLOT_WIDTH,

@@ -11,9 +11,9 @@ import org.kde.plasma.workspace.dbus as DBus
 PlasmoidItem {
     id: root
 
-    readonly property string serviceName: "org.local.DeskAwake"
-    readonly property string objectPath: "/org/local/DeskAwake"
-    readonly property string ifaceName: "org.local.DeskAwake"
+    readonly property string serviceName: "br.com.manivasoftware.DeskAwake"
+    readonly property string objectPath: "/br/com/manivasoftware/DeskAwake"
+    readonly property string ifaceName: "br.com.manivasoftware.DeskAwake"
     readonly property int verifyWindowMs: 6000
 
     Layout.minimumWidth: 168

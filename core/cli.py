@@ -9,15 +9,14 @@ import dbus
 from dbus.mainloop.glib import DBusGMainLoop
 
 from core import daemon
-from core.daemon import DBUS_NAME, INTERFACE, OBJECT_PATH
 from core.environment import Environment, detect_environment, is_wayland
+from core.identity import DBUS_NAME, INTERFACE, OBJECT_PATH, UI_NAME
 
 EXIT_OK = 0
 EXIT_ERROR = 1
 EXIT_UNREACHABLE = 3
 
 PUBLIC_STATES = frozenset({"on", "off", "error"})
-UI_NAME = "org.local.DeskAwake.Ui"
 FORCE_UI_ENV = "DESKAWAKE_FORCE_UI"
 
 BUS_ERRORS = (dbus.DBusException, OSError, KeyError)
