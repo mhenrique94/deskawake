@@ -1,0 +1,178 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the DeskAwake package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: DeskAwake 0.2.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 01:49-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: core/cli.py
+msgid "deskawake: daemon unreachable"
+msgstr ""
+
+#: core/cli.py
+msgid "deskawake: session bus unavailable"
+msgstr ""
+
+#: core/cli.py
+msgid "deskawake: failed to start the UI"
+msgstr ""
+
+#: core/cli.py
+msgid "deskawake: invalid response from the daemon"
+msgstr ""
+
+#: core/cli.py
+msgid ""
+"deskawake: the GTK UI is not supported on Wayland; use the KDE applet or "
+"repeat with --force (or DESKAWAKE_FORCE_UI=1) for debugging"
+msgstr ""
+
+#: core/cli.py
+msgid ""
+"Exit codes:\n"
+"  status         0 = on, 1 = off or error, 3 = daemon unreachable\n"
+"  on|off|toggle  0 = success (on/off), 1 = error result, 3 = daemon "
+"unreachable\n"
+"  ui             0 = ran or an instance already existed, 1 = refused or "
+"failed\n"
+"  daemon         daemon exit code (0 = clean exit)"
+msgstr ""
+
+#: core/cli.py
+msgid "Controls the DeskAwake daemon."
+msgstr ""
+
+#: core/cli.py
+msgid "turns the inhibition on"
+msgstr ""
+
+#: core/cli.py
+msgid "turns the inhibition off"
+msgstr ""
+
+#: core/cli.py
+msgid "toggles the inhibition"
+msgstr ""
+
+#: core/cli.py
+msgid "prints the current state"
+msgstr ""
+
+#: core/cli.py
+msgid "runs the daemon"
+msgstr ""
+
+#: core/cli.py
+msgid "opens the GTK widget"
+msgstr ""
+
+#: core/cli.py
+msgid "opens the UI even on Wayland"
+msgstr ""
+
+#: core/launcher.py
+msgid ""
+"deskawake-launch: the GTK UI requires X11; on Wayland use the KDE applet or "
+"log in with an X11 session"
+msgstr ""
+
+#: core/launcher.py
+msgid ""
+"Use: deskawake-launch [--daemon-only]\n"
+"\n"
+"Opens the DeskAwake interface on X11 desktops and starts only the\n"
+"daemon on KDE Plasma. On other Wayland desktops the GTK interface\n"
+"is not supported."
+msgstr ""
+
+#: core/launcher.py
+msgid "DeskAwake is running"
+msgstr ""
+
+#: core/launcher.py
+msgid "Install the DeskAwake applet from the KDE Store to control it."
+msgstr ""
+
+#: core/state.py
+msgid "failed to recover the screen inhibition"
+msgstr ""
+
+#: core/state.py
+msgid "failed to activate DeskAwake"
+msgstr ""
+
+#: core/state.py
+msgid "the screen inhibition was not confirmed"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "DeskAwake: error without details"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "DeskAwake: enable/disable"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid ""
+"Keeps the screen and the system awake while active.\n"
+"\n"
+"Developed by Marcelo Silva · Maniva Software.\n"
+"MIT License."
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "GitHub repository"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Turn on"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Theme"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Auto"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Light"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Dark"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Start with the system"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "About DeskAwake…"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Quit"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Turn off"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "DeskAwake: failed to change autostart"
+msgstr ""
