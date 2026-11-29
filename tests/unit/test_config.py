@@ -8,7 +8,7 @@ import core.config
 
 def _config_path(monkeypatch, tmp_path: Path) -> Path:
     path = tmp_path / "deskawake" / "config.json"
-    monkeypatch.setattr(core.config, "CONFIG_PATH", path)
+    monkeypatch.setattr(core.config, "config_path", lambda: path)
     return path
 
 
@@ -274,3 +274,30 @@ def test_validate_position_boundary_is_half_open():
     assert core.config.validate_position((1919, 1049), workareas) == (1919, 1049)
     assert core.config.validate_position((1920, 1049), workareas) == (1772, 24)
     assert core.config.validate_position((1919, 1050), workareas) == (1772, 24)
+
+
+def test_config_path_uses_xdg_config_home(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+
+    assert core.config.config_path() == (
+        tmp_path / "xdg" / "deskawake" / "config.json"
+    )
+
+
+def test_config_path_falls_back_to_home(monkeypatch, tmp_path):
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+
+    assert core.config.config_path() == (
+        tmp_path / "home" / ".config" / "deskawake" / "config.json"
+    )
+
+
+def test_config_path_ignores_relative_xdg(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CONFIG_HOME", "relative/path")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+
+    assert core.config.config_path() == (
+        tmp_path / "home" / ".config" / "deskawake" / "config.json"
+    )

@@ -1,7 +1,14 @@
+from pathlib import Path
+
 import pytest
 
 import core.environment
-from core.environment import BACKEND_BUS_NAMES, detect_environment, is_wayland
+from core.environment import (
+    BACKEND_BUS_NAMES,
+    detect_environment,
+    is_flatpak,
+    is_wayland,
+)
 from dbus_contract import BACKEND_NAMES as BACKEND_BUS
 
 BACKEND_NAMES = ("fdo", "mate", "gsm", "policyagent")
@@ -185,3 +192,33 @@ def test_no_session_bus_marks_all_backends_false(monkeypatch):
     environment = detect_environment(env={}, which=_which_marks())
 
     assert environment.backends == {name: False for name in BACKEND_NAMES}
+
+
+def test_flatpak_id_marks_flatpak():
+    assert is_flatpak({"FLATPAK_ID": "br.com.manivasoftware.DeskAwake"}) is True
+
+
+def test_flatpak_marker_file_marks_flatpak(monkeypatch):
+    original = Path.exists
+
+    def fake_exists(self):
+        if str(self) == "/.flatpak-info":
+            return True
+        return original(self)
+
+    monkeypatch.setattr(Path, "exists", fake_exists)
+
+    assert is_flatpak({}) is True
+
+
+def test_native_environment_is_not_flatpak(monkeypatch):
+    monkeypatch.delenv("FLATPAK_ID", raising=False)
+    monkeypatch.setattr(Path, "exists", lambda self: False)
+
+    assert is_flatpak({}) is False
+
+
+def test_is_flatpak_reads_os_environ_by_default(monkeypatch):
+    monkeypatch.setenv("FLATPAK_ID", "br.com.manivasoftware.DeskAwake")
+
+    assert is_flatpak() is True

@@ -17,10 +17,10 @@ from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
 from core.config import (
-    CONFIG_PATH,
     PILL_HEIGHT,
     PILL_WIDTH,
     VALID_THEMES,
+    config_path,
     default_position,
     load_config,
     save_config,
@@ -476,7 +476,7 @@ class DeskAwakeWidget:
 
     def _load_and_initialize_config(self) -> tuple[str, tuple[int, int]]:
         workareas = self._workareas()
-        existed = CONFIG_PATH.exists()
+        existed = config_path().exists()
         config = load_config()
         theme = config.get("theme", "auto")
         if theme not in VALID_THEMES:
