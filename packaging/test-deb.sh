@@ -73,6 +73,10 @@ PKG="$(basename -- "$DEB")"
 CONTAINER_SCRIPT="$(cat <<'CONTAINER'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+# A imagem do Ubuntu exclui traduções por padrão; o pacote precisa ser
+# validado com o catálogo instalado de verdade.
+printf '%s\n' 'path-include=/usr/share/locale/*/LC_MESSAGES/*.mo' \
+    >> /etc/dpkg/dpkg.cfg.d/excludes
 # Como root no container a escrita de .pyc criaria __pycache__ em /usr/lib;
 # na sessão real o diretório é somente leitura para o usuário.
 export PYTHONDONTWRITEBYTECODE=1
