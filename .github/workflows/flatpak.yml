@@ -1,0 +1,28 @@
+name: Flatpak
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    if: ${{ hashFiles('packaging/flatpak/br.com.manivasoftware.DeskAwake.yml') != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Flatpak e o builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install -y --user flathub org.flatpak.Builder
+      - name: Build e lint do manifesto
+        run: |
+          flatpak run --command=flatpak-builder org.flatpak.Builder \
+            --user --install --force-clean build-dir \
+            packaging/flatpak/br.com.manivasoftware.DeskAwake.yml
+          flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
+            manifest packaging/flatpak/br.com.manivasoftware.DeskAwake.yml

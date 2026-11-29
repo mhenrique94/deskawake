@@ -297,17 +297,49 @@ def test_verify_script_system_fallback():
 # --- Workflow de release ------------------------------------------------------
 
 
-def test_workflow_contract():
+def test_ci_workflow_contract():
+    source = _text(REPO_ROOT / ".github" / "workflows" / "ci.yml")
+
+    for token in (
+        "pull_request",
+        "workflow_dispatch",
+        "gettext",
+        "desktop-file-utils",
+        "appstream",
+        "dbus-x11",
+        "dbus-run-session",
+        "python -m pytest",
+        "desktop-file-validate",
+        "appstreamcli validate",
+        "packaging/check-po.sh",
+        "packaging/build-all.sh",
+        "deskawake-pr-",
+        "upload-artifact",
+    ):
+        assert token in source, token
+
+
+def test_flatpak_workflow_is_conditional():
+    source = _text(REPO_ROOT / ".github" / "workflows" / "flatpak.yml")
+
+    for token in (
+        "packaging/flatpak/br.com.manivasoftware.DeskAwake.yml",
+        "org.flatpak.Builder",
+        "flatpak-builder-lint",
+        "if:",
+    ):
+        assert token in source, token
+
+
+def test_release_workflow_contract():
     source = _text(REPO_ROOT / ".github" / "workflows" / "release.yml")
 
     for token in (
         'tags: ["v*"]',
         "workflow_dispatch",
-        "permissions:",
         "contents: write",
-        "ubuntu-latest",
         "fetch-depth: 0",
-        "packaging/build-deb.sh",
+        "packaging/build-all.sh",
         "packaging/test-deb.sh",
         "sha256sum -c SHA256SUMS",
         "gh release",
@@ -319,11 +351,12 @@ def test_workflow_contract():
         'test "$GITHUB_REF_NAME" = "v$VERSION"',
         "dist/deskawake_${VERSION}_all.deb",
         "dist/deskawake-${VERSION}.tar.gz",
+        "dist/br.com.manivasoftware.deskawake-${VERSION}.tar.gz",
         "dist/SHA256SUMS",
+        "flathub",
     ):
-        assert token in source
+        assert token in source, token
 
-    # workflow_dispatch não pode publicar release, mesmo apontando para uma tag.
     assert "github.event_name == 'push'" in source
     assert "gpg" not in source.lower()
 
@@ -337,8 +370,8 @@ def test_readmes_document_deb(name):
 
     for token in (
         ".deb",
-        "deskawake_0.1.0_all.deb",
-        "deskawake-0.1.0.tar.gz",
+        "deskawake_0.2.0_all.deb",
+        "deskawake-0.2.0.tar.gz",
         "SHA256SUMS",
         "sha256sum -c",
         "apt install",

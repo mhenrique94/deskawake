@@ -105,7 +105,12 @@ def test_catalog_translates(tmp_path):
 
 
 def test_missing_translation_falls_back_to_english(monkeypatch):
+    import importlib
+
+    import core.i18n
+
     monkeypatch.setenv("LANGUAGE", "pt_BR")
     monkeypatch.setenv("DESKAWAKE_LOCALEDIR", "/nonexistent")
+    module = importlib.reload(core.i18n)
 
-    assert _("Turn on") == "Turn on"
+    assert module._("Turn on") == "Turn on"

@@ -6,7 +6,7 @@ Keeps your screen on and your system awake while you need it — no conventional
 
 Runs on **Linux Mint 22.3 MATE (X11)** and **Kubuntu 26.04 / KDE Plasma 6.6 (Wayland)**: a GTK3 widget on MATE and a native Plasmoid on Plasma.
 
-> Version `0.1.0`, MIT license.
+> Version `0.2.0`, MIT license.
 
 ## What it does
 
@@ -21,6 +21,17 @@ Runs on **Linux Mint 22.3 MATE (X11)** and **Kubuntu 26.04 / KDE Plasma 6.6 (Way
 - **Does not** replace the system screen lock; it only prevents idle blanking/locking.
 - **Does not** add the Plasmoid automatically: use “Add Widgets”.
 
+## Distribution channels
+
+| Channel | For | UI |
+|---|---|---|
+| `.deb` | MATE/X11 and KDE Plasma | GTK widget on MATE; Plasmoid on KDE |
+| `install.sh` | per-user, no `sudo` | same as above |
+| KDE Store | KDE Plasma | Plasmoid (requires the 0.2.0+ daemon) |
+| Flatpak | MATE/X11 and KDE Plasma | GTK on MATE; daemon only on KDE |
+
+The Plasmoid is only the interface: it controls the `br.com.manivasoftware.DeskAwake` daemon over D-Bus. On KDE, install the DeskAwake 0.2.0+ `.deb` or Flatpak first, then add the Plasmoid from the KDE Store (link published in the release notes).
+
 ## Installation
 
 ### Via `.deb` (recommended)
@@ -28,12 +39,27 @@ Runs on **Linux Mint 22.3 MATE (X11)** and **Kubuntu 26.04 / KDE Plasma 6.6 (Way
 Download the package from [Releases](https://github.com/mhenrique94/deskawake/releases/latest) and install it:
 
 ```bash
-sudo apt install ./deskawake_0.1.0_all.deb
+sudo apt install ./deskawake_0.2.0_all.deb
 ```
 
-`sudo dpkg -i ./deskawake_0.1.0_all.deb` works as a fallback, but it does not resolve dependencies; run `sudo apt install -f` afterwards.
+`sudo dpkg -i ./deskawake_0.2.0_all.deb` works as a fallback, but it does not resolve dependencies; run `sudo apt install -f` afterwards.
 
-The package installs for all users under `/usr/lib/deskawake` and `/usr/bin/deskawake`. Configuration (`~/.config/deskawake`) and state (`~/.local/state/deskawake`) remain per-user and are preserved on removal.
+The package installs for all users under `/usr/lib/deskawake` and `/usr/bin/deskawake` (plus `deskawake-launch`). Configuration (`~/.config/deskawake`) and state (`~/.local/state/deskawake`) remain per-user and are preserved on removal.
+
+### Flatpak
+
+The Flatpak ships the daemon, the GTK widget and the CLI. On MATE/X11 the default command opens the widget; on KDE Plasma it starts only the daemon and the host Plasmoid controls the app.
+
+```bash
+flatpak run br.com.manivasoftware.DeskAwake
+```
+
+- Config: `~/.var/app/br.com.manivasoftware.DeskAwake/config/deskawake/`
+- State/log: `~/.var/app/br.com.manivasoftware.DeskAwake/data/deskawake/`
+- Autostart: `~/.config/autostart/deskawake-*.desktop` (on the host, through a narrow permission)
+- No GTK on non-KDE Wayland: the launcher explains that the UI requires X11.
+
+The Flathub submission status is published in the release notes; until it is approved, use the `.deb` or `install.sh`.
 
 ### Per-user (no `sudo`)
 
@@ -54,11 +80,12 @@ The package installs for all users under `/usr/lib/deskawake` and `/usr/bin/desk
   ```
 
 - On Kubuntu, after installing, add DeskAwake through “Add Widgets”.
+- Autostart is no longer system-wide: enable “Start with the system” in the widget or Plasmoid menu.
 - `kpackagetool6` does not exist on Linux Mint 22.3; on that system the KDE target is unavailable.
 
 ### Coexistence
 
-The two installations should not coexist. Always run `./uninstall.sh` before installing the `.deb`.
+The native installations (`.deb` and `install.sh`) should not coexist. Always run `./uninstall.sh` before installing the `.deb`. The Flatpak is independent and can coexist with the `.deb`; it uses its own config/state inside the sandbox.
 
 - With the system-wide package present, `./install.sh` refuses and asks you to run `apt remove deskawake`.
 - `./uninstall.sh` only warns that the package is not removed by it.
@@ -66,7 +93,7 @@ The two installations should not coexist. Always run `./uninstall.sh` before ins
 
 ### Integrity
 
-Each release publishes the `.deb`, the source code in `deskawake-0.1.0.tar.gz` and `SHA256SUMS`. Download all three and verify them in the downloads directory:
+Each release publishes the `.deb`, the source code in `deskawake-0.2.0.tar.gz`, the KDE Store package `br.com.manivasoftware.deskawake-0.2.0.tar.gz` and `SHA256SUMS`. Download the files and verify them in the downloads directory:
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -84,13 +111,13 @@ deskawake status   # 0 = on, 1 = off/error, 3 = daemon unreachable
 deskawake ui       # opens the GTK widget (refuses Wayland without --force)
 ```
 
-On MATE, click the widget toggle. The menu offers `Ativar/Desativar`, `Tema`, `Iniciar com o sistema`, `Sobre o DeskAwake…` and `Sair`.
+On MATE, click the widget toggle. The menu offers `Turn on/off`, `Theme`, `Start with the system`, `About DeskAwake…` and `Quit` (translated to pt-BR when the locale is pt-BR).
 
-On Plasma, use the Plasmoid toggle or the hamburger menu with `Ativar/Desativar` and `Sair`.
+On Plasma, use the Plasmoid toggle or the hamburger menu with `Turn on/off`, `Start with the system` and `Quit`.
 
 ## Updating
 
-Updating is manual: download the `.deb` for the new version and install it over the old one with `sudo apt install ./deskawake_<new>_all.deb`. There is no auto-update or APT repository in this version. The previous version stays active until the next login or until the daemon is restarted.
+Updating is manual: download the `.deb` for the new version and install it over the old one with `sudo apt install ./deskawake_<new>_all.deb`. The 0.1.0 → 0.2.0 upgrade removes the old `org.local.*` files and replaces the D-Bus service. **Log out and back in** after the upgrade to stop the old daemon (`org.local.*`), which may keep running until logout. Config/state are preserved. There is no auto-update or APT repository in this version.
 
 ## Removal
 
@@ -107,7 +134,7 @@ Per-user:
 ./uninstall.sh --purge
 ```
 
-`--purge` also removes `~/.config/deskawake`. Without it, configuration and state are preserved.
+`--purge` also removes `~/.config/deskawake`. Without it, configuration and state are preserved. `uninstall.sh` removes the autostarts created by the toggles; to remove them manually, delete `~/.config/autostart/deskawake-daemon.desktop` and/or `deskawake-widget.desktop`.
 
 ## Diagnostics
 
@@ -128,15 +155,15 @@ systemd-inhibit --list
 - **`kpackagetool6`:** absent on Mint 22.3, so the KDE target is unavailable on that distribution.
 - **GTK on Wayland:** the GTK widget is blocked on Wayland; `--force` is for debugging only.
 - **Plasmoid `Configure`:** opens Plasma's native configuration, without custom categories.
-- **Updating:** the previous version stays active until the next login or daemon restart.
+- **Updating 0.1.0 → 0.2.0:** the old daemon (`org.local.*`) may keep running until logout; log out and back in.
 - **Removal with a running daemon:** after `sudo apt remove deskawake`, an already running daemon continues until logout. Log out and back in to stop it.
-- **System-wide autostart:** to disable it for one user, create `~/.config/autostart/deskawake-*.desktop` with `Hidden=true`.
+- **Autostart is opt-in:** nothing starts at login until you enable “Start with the system”; disable it in the same menu or delete `~/.config/autostart/deskawake-*.desktop`.
 - **MATE — “Show Desktop”:** Marco may hide the widget; it returns when the desktop is restored.
 
 ## Credits and license
 
 Developed by **Marcelo Silva · Maniva Software** — [https://manivasoftware.com.br](https://manivasoftware.com.br).
 
-Version `0.1.0`. MIT license.
+Version `0.2.0`. MIT license.
 
 Marcelo Silva, MANIVA SOFTWARE E TECNOLOGIA LTDA - CNPJ 66.739.634/0001-79
