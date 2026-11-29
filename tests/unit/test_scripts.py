@@ -211,13 +211,16 @@ def test_install_script_renders_templates():
     source = _script("install.sh")
     for token in (
         "@EXEC@",
-        "org.local.DeskAwake.service",
-        "deskawake-daemon.desktop",
-        "deskawake-widget.desktop",
-        "OnlyShowIn",
+        "br.com.manivasoftware.DeskAwake.service",
+        "br.com.manivasoftware.DeskAwake.desktop",
+        "deskawake-launch",
+        "metainfo",
+        "msgfmt",
         "sed",
     ):
         assert token in source
+
+    assert "AUTOSTART_DIR" not in source
 
 
 def test_install_script_exact_messages():
@@ -272,16 +275,16 @@ def test_uninstall_script_contract():
         "--help",
         "Quit",
         "GetConnectionUnixProcessID",
-        "org.local.DeskAwake.Ui",
+        "br.com.manivasoftware.DeskAwake.Ui",
         "-t Plasma/Applet",
         "-r",
+        "br.com.manivasoftware.deskawake",
         "org.local.deskawake",
+        "br.com.manivasoftware.DeskAwake.service",
+        "deskawake-launch",
+        "XDG_STATE_HOME",
     ):
         assert token in source
-    assert (
-        "$HOME/.local/state/deskawake" in source
-        or "~/.local/state/deskawake" in source
-    )
 
 
 def test_uninstall_script_never_uses_pkill():
