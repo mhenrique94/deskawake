@@ -482,3 +482,10 @@ def test_flatpak_test_script_syntax_and_no_manifest():
     assert "org.flatpak.Builder" in source
     assert "flatpak-builder-lint" in source
     assert "manifesto ausente" in source
+
+
+def test_build_plasmoid_cleanup_keeps_success_exit_status():
+    source = _text(PACKAGING / "build-plasmoid.sh")
+
+    assert '[[ -n "$PACKAGEROOT" && -d "$PACKAGEROOT" ]] && rm' not in source
+    assert 'if [[ -n "$PACKAGEROOT" && -d "$PACKAGEROOT" ]]; then' in source

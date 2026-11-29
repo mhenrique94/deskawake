@@ -31,8 +31,12 @@ die_usage() {
 }
 
 cleanup() {
-    [[ -n "$STAGE" && -d "$STAGE" ]] && rm -rf -- "$STAGE"
-    [[ -n "$PACKAGEROOT" && -d "$PACKAGEROOT" ]] && rm -rf -- "$PACKAGEROOT"
+    if [[ -n "$STAGE" && -d "$STAGE" ]]; then
+        rm -rf -- "$STAGE"
+    fi
+    if [[ -n "$PACKAGEROOT" && -d "$PACKAGEROOT" ]]; then
+        rm -rf -- "$PACKAGEROOT"
+    fi
 }
 
 trap cleanup EXIT
