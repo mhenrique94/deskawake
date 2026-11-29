@@ -267,8 +267,9 @@ def test_main_qml_hamburger_contract():
     for token in (
         "preventStealing: true",
         "hoverEnabled: true",
-        'PlasmaComponents.ToolTip.text: "Opções"',
-        "PlasmaComponents.ToolTip.visible: hamburgerMouse.containsMouse",
+        "PlasmaComponents.ToolTip.text:",
+        "root.autostartError",
+        "PlasmaComponents.ToolTip.visible:",
         "activeHamburgerWidth",
         "activeHamburgerHeight",
         "radius: 1",
@@ -566,3 +567,51 @@ def test_package_excludes_config_and_translations():
         "contents/ui/assets/deskawake.svg",
         "contents/ui/assets/spinner.svg",
     }
+
+
+def test_main_qml_autostart_menu_contract():
+    source = _qml()
+
+    for token in (
+        "checkable: true",
+        "checked: root.daemonAutostart",
+        'member: "GetDaemonAutostart"',
+        'member: "SetDaemonAutostart"',
+        "function requestDaemonAutostart",
+        "function syncDaemonAutostart",
+        "property bool daemonAutostart",
+        "autostartError",
+        "autostartErrorTimer",
+    ):
+        assert token in source, token
+
+
+def test_main_qml_autostart_guards_absent_daemon():
+    source = _qml()
+    sync = _function_body(source, "syncDaemonAutostart")
+    request = _function_body(source, "requestDaemonAutostart")
+
+    assert "daemonWatcher.registered" in sync
+    assert "return" in sync
+    assert "daemonWatcher.registered" in request
+    assert "return" in request
+
+
+def test_main_qml_autostart_reverts_on_error():
+    body = _function_body(_qml(), "requestDaemonAutostart")
+
+    assert "daemonAutostart = !enabled" in body
+    assert "autostartError = " in body
+    assert "requestDaemonAutostart" in body
+
+
+def test_main_qml_autostart_syncs_on_registration():
+    source = _qml()
+    watcher = re.search(
+        r"DBusServiceWatcher \{(.*?)\n    \}", source, re.DOTALL
+    )
+
+    assert watcher is not None
+    body = watcher.group(1)
+    assert "root.syncDaemonAutostart()" in body
+    assert "root.daemonAutostart = false" in body

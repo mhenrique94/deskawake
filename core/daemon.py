@@ -18,8 +18,9 @@ except ImportError:  # pragma: no cover - ambiente sem PyGObject
 
     GLibUnix = None
 
+from core import autostart
 from core.environment import BACKEND_BUS_NAMES, detect_environment
-from core.identity import DBUS_NAME, INTERFACE, OBJECT_PATH
+from core.identity import AUTOSTART_ERROR, DBUS_NAME, INTERFACE, OBJECT_PATH
 from core.inhibitors import (
     POLICYAGENT_NAME,
     ScreenSaverInhibit,
@@ -125,6 +126,21 @@ class _Service(dbus.service.Object):
     @dbus.service.method(INTERFACE, in_signature="", out_signature="s")
     def GetLastError(self):
         return self._machine.last_error
+
+    @dbus.service.method(INTERFACE, in_signature="", out_signature="b")
+    def GetDaemonAutostart(self):
+        return autostart.get_daemon_autostart()
+
+    @dbus.service.method(INTERFACE, in_signature="b", out_signature="b")
+    def SetDaemonAutostart(self, enabled):
+        enabled = bool(enabled)
+        try:
+            autostart.set_daemon_autostart(enabled)
+        except autostart.AutostartError as exc:
+            logger.error("failed to change daemon autostart: %s", exc)
+            raise dbus.DBusException(str(exc), name=AUTOSTART_ERROR) from exc
+        logger.info("daemon autostart set to %s", enabled)
+        return autostart.get_daemon_autostart()
 
     @dbus.service.method(INTERFACE, in_signature="", out_signature="")
     def Quit(self):

@@ -628,6 +628,12 @@ class DaemonHandle:
     def toggle(self):
         return str(self._call("Toggle"))
 
+    def get_daemon_autostart(self):
+        return bool(self._call("GetDaemonAutostart"))
+
+    def set_daemon_autostart(self, enabled):
+        return bool(self._call("SetDaemonAutostart", dbus.Boolean(enabled)))
+
     def quit(self):
         try:
             self._call("Quit")

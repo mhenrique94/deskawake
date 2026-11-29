@@ -57,6 +57,8 @@ PlasmoidItem {
     property bool callPending: false
     property bool verifying: false
     property int callToken: 0
+    property bool daemonAutostart: false
+    property string autostartError: ""
 
     property int sampleToken: 0
     property string detectedVariant: ""
@@ -159,6 +161,13 @@ PlasmoidItem {
         repeat: false
         running: root.verifying
         onTriggered: root.stopVerification()
+    }
+
+    Timer {
+        id: autostartErrorTimer
+        interval: 6000
+        repeat: false
+        onTriggered: root.autostartError = ""
     }
 
     Image {
@@ -460,8 +469,11 @@ PlasmoidItem {
                     preventStealing: true
                     cursorShape: Qt.PointingHandCursor
                     PlasmaComponents.ToolTip.delay: 500
-                    PlasmaComponents.ToolTip.text: "Opções"
-                    PlasmaComponents.ToolTip.visible: hamburgerMouse.containsMouse && !optionsMenu.opened
+                    PlasmaComponents.ToolTip.text: root.autostartError !== ""
+                        ? root.autostartError
+                        : "Opções"
+                    PlasmaComponents.ToolTip.visible: (hamburgerMouse.containsMouse || root.autostartError !== "")
+                        && !optionsMenu.opened
                     onClicked: optionsMenu.popup()
                 }
 
@@ -475,6 +487,14 @@ PlasmoidItem {
                         text: toggleAction.text
                         enabled: toggleAction.enabled
                         onTriggered: toggleAction.trigger()
+                    }
+
+                    PlasmaComponents.MenuItem {
+                        text: i18n("Start with the system")
+                        checkable: true
+                        checked: root.daemonAutostart
+                        enabled: daemonWatcher.registered && !root.callPending
+                        onTriggered: root.requestDaemonAutostart(!root.daemonAutostart)
                     }
 
                     PlasmaComponents.MenuItem {
@@ -541,10 +561,13 @@ PlasmoidItem {
         onRegisteredChanged: {
             if (registered) {
                 root.syncFromDaemon()
+                root.syncDaemonAutostart()
             } else {
                 root.invalidateCalls()
                 root.applyState("off")
                 root.lastError = ""
+                root.daemonAutostart = false
+                root.autostartError = ""
             }
         }
     }
@@ -853,6 +876,64 @@ PlasmoidItem {
         verifyTimer.stop()
     }
 
+    function syncDaemonAutostart() {
+        if (!daemonWatcher.registered) {
+            root.daemonAutostart = false
+            return
+        }
+
+        const token = root.callToken
+
+        DBus.SessionBus.asyncCall({
+            service: root.serviceName,
+            path: root.objectPath,
+            iface: root.ifaceName,
+            member: "GetDaemonAutostart"
+        }, function (reply) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonAutostart = Boolean(reply.value)
+        }, function (error) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonAutostart = false
+            console.warn("DeskAwake: falha ao consultar o autostart:", error.message)
+        })
+    }
+
+    function requestDaemonAutostart(enabled) {
+        if (!daemonWatcher.registered || root.callPending) {
+            return
+        }
+
+        const token = root.callToken
+
+        DBus.SessionBus.asyncCall({
+            service: root.serviceName,
+            path: root.objectPath,
+            iface: root.ifaceName,
+            member: "SetDaemonAutostart",
+            signature: "(b)",
+            arguments: [new DBus.bool(enabled)]
+        }, function (reply) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonAutostart = Boolean(reply.value)
+            root.autostartError = ""
+        }, function (error) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonAutostart = !enabled
+            root.autostartError = String(error.message)
+            autostartErrorTimer.restart()
+            console.warn("DeskAwake: falha ao alterar o autostart:", error.message)
+        })
+    }
+
     function quitDaemon() {
         if (!daemonWatcher.registered || root.callPending) {
             return
@@ -911,8 +992,10 @@ PlasmoidItem {
         root.scheduleWallpaperSample()
         if (daemonWatcher.registered) {
             root.syncFromDaemon()
+            root.syncDaemonAutostart()
         } else {
             root.applyState("off")
+            root.daemonAutostart = false
         }
     }
 }

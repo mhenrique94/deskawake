@@ -214,3 +214,14 @@ def test_tooltip_and_error_helpers_use_markup():
     assert "format_error_tooltip" in widget
     assert "markup_escape_text" in theme
     assert "erro sem detalhes" in widget
+
+
+def test_widget_autostart_delegates_to_core_module():
+    source = WIDGET.read_text(encoding="utf-8")
+
+    assert "from core import autostart" in source
+    assert "autostart.get_widget_autostart()" in source
+    assert "autostart.set_widget_autostart(" in source
+    assert "core.autostart.AutostartError" in source or "autostart.AutostartError" in source
+    assert "deskawake-widget.desktop" not in source
+    assert "TEMPLATE_PATH" not in source
