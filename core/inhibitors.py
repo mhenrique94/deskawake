@@ -17,6 +17,16 @@ logger = logging.getLogger(__name__)
 
 BACKENDS = ("fdo", "mate", "gsm")
 
+PORTAL_NAME = "org.freedesktop.portal.Desktop"
+PORTAL_PATH = "/org/freedesktop/portal/desktop"
+PORTAL_IFACE = "org.freedesktop.portal.Inhibit"
+PORTAL_REQUEST_IFACE = "org.freedesktop.portal.Request"
+PORTAL_IDLE_FLAG = 8
+
+LOGIN1_NAME = "org.freedesktop.login1"
+LOGIN1_PATH = "/org/freedesktop/login1"
+LOGIN1_IFACE = "org.freedesktop.login1.Manager"
+
 POLICYAGENT_NAME = BACKEND_BUS_NAMES["policyagent"]
 POLICYAGENT_PATH = "/org/kde/Solid/PowerManagement/PolicyAgent"
 POLICYAGENT_IFACE = "org.kde.Solid.PowerManagement.PolicyAgent"
@@ -110,6 +120,94 @@ def _is_unknown_error(exc: BaseException) -> bool:
         return get_name() in _UNKNOWN_ERRORS
     except Exception:
         return False
+
+
+class NullInhibit:
+    """Backstop inerte para o modo Flatpak (sem systemd-inhibit no sandbox)."""
+
+    alive = False
+    pid = None
+
+    def start(self) -> None:
+        return None
+
+    def stop(self) -> None:
+        return None
+
+
+class PortalInhibit:
+    """Inibição de ociosidade pelo portal ``org.freedesktop.portal.Inhibit``."""
+
+    backend = "portal"
+    path = PORTAL_PATH
+    cookie = None
+    needs_verification = True
+
+    def __init__(
+        self,
+        bus,
+        *,
+        who: str = "DeskAwake",
+        reason: str = "DeskAwake active",
+    ) -> None:
+        self._bus = bus
+        self.who = who
+        self.reason = reason
+        self._handle = None
+        self._lost_callback: Callable[[str], None] | None = None
+
+    @property
+    def handle(self):
+        return self._handle
+
+    def _call(self, name: str, path: str, iface: str, member: str, *args):
+        interface = dbus.Interface(self._bus.get_object(name, path), iface)
+        return getattr(interface, member)(*args)
+
+    def _has_owner(self) -> bool:
+        try:
+            return bool(self._bus.name_has_owner(PORTAL_NAME))
+        except Exception:
+            return False
+
+    def acquire(self) -> None:
+        if not self._has_owner():
+            raise InhibitError("portal is not available")
+        self._handle = self._call(
+            PORTAL_NAME,
+            PORTAL_PATH,
+            PORTAL_IFACE,
+            "Inhibit",
+            "",
+            dbus.UInt32(PORTAL_IDLE_FLAG),
+            {"reason": self.reason},
+        )
+        logger.info("portal inhibitor acquired: %s", self._handle)
+
+    def confirm(self) -> bool:
+        return self._handle is not None and self._has_owner()
+
+    def release(self) -> None:
+        handle = self._handle
+        if handle is None:
+            return
+        try:
+            self._call(
+                PORTAL_NAME, handle, PORTAL_REQUEST_IFACE, "Close"
+            )
+        except (dbus.DBusException, OSError) as exc:
+            logger.warning("failed to close portal request %s: %s", handle, exc)
+        finally:
+            self._handle = None
+
+    def relevant_names(self) -> set[str]:
+        return {PORTAL_NAME} if self._handle is not None else set()
+
+    def watch_names(self) -> frozenset[str]:
+        return frozenset({PORTAL_NAME})
+
+    def set_lost_callback(self, callback: Callable[[str], None]) -> None:
+        self._lost_callback = callback
 
 
 class SystemdInhibit:
@@ -234,6 +332,185 @@ class SystemdInhibit:
         return self._proc.pid if self._proc is not None else None
 
 
+WATCHED_NAMES = (
+    BACKEND_BUS_NAMES["fdo"],
+    BACKEND_BUS_NAMES["mate"],
+    BACKEND_BUS_NAMES["gsm"],
+    POLICYAGENT_NAME,
+)
+
+
+class Login1Inhibit:
+    """Inibição de idle pelo ``org.freedesktop.login1.Manager.Inhibit``."""
+
+    backend = "logind"
+    path = LOGIN1_PATH
+    cookie = None
+    needs_verification = True
+
+    def __init__(
+        self,
+        bus,
+        *,
+        who: str = "DeskAwake",
+        reason: str = "DeskAwake active",
+    ) -> None:
+        self._bus = bus
+        self.who = who
+        self.reason = reason
+        self._fd: int | None = None
+
+    @property
+    def fd(self) -> int | None:
+        return self._fd
+
+    def _call(self, member: str, *args):
+        interface = dbus.Interface(
+            self._bus.get_object(LOGIN1_NAME, LOGIN1_PATH), LOGIN1_IFACE
+        )
+        return getattr(interface, member)(*args)
+
+    def _has_owner(self) -> bool:
+        try:
+            return bool(self._bus.name_has_owner(LOGIN1_NAME))
+        except Exception:
+            return False
+
+    def acquire(self) -> None:
+        if not self._has_owner():
+            raise InhibitError("logind is not available")
+        result = self._call(
+            "Inhibit", "idle", self.who, self.reason, "block"
+        )
+        take = getattr(result, "take", None)
+        self._fd = int(take()) if callable(take) else int(result)
+        logger.info("logind inhibitor acquired (fd=%s)", self._fd)
+
+    def confirm(self) -> bool:
+        if self._fd is None:
+            return False
+        try:
+            os.fstat(self._fd)
+        except OSError:
+            return False
+        return True
+
+    def release(self) -> None:
+        fd = self._fd
+        self._fd = None
+        if fd is None:
+            return
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+    def relevant_names(self) -> set[str]:
+        return set()
+
+    def watch_names(self) -> frozenset[str]:
+        return frozenset()
+
+    def set_lost_callback(self, callback: Callable[[str], None]) -> None:
+        return None
+
+
+class FlatpakInhibit:
+    """Facade portal -> logind -> telas usada dentro do sandbox Flatpak."""
+
+    def __init__(
+        self,
+        bus,
+        *,
+        system_bus=None,
+        screen=None,
+        who: str = "DeskAwake",
+        reason: str = "DeskAwake active",
+        debounce: float = 5.0,
+        verify_delay: float = 6.0,
+    ) -> None:
+        self._bus = bus
+        self._portal = PortalInhibit(bus, who=who, reason=reason)
+        self._logind = Login1Inhibit(
+            system_bus if system_bus is not None else bus,
+            who=who,
+            reason=reason,
+        )
+        self._screen = (
+            screen
+            if screen is not None
+            else ScreenSaverInhibit(
+                bus, debounce=debounce, verify_delay=verify_delay
+            )
+        )
+        self._active = None
+
+    @property
+    def backend(self) -> str | None:
+        return self._active.backend if self._active is not None else None
+
+    @property
+    def path(self) -> str | None:
+        return self._active.path if self._active is not None else None
+
+    @property
+    def cookie(self) -> int | None:
+        if self._active is None:
+            return None
+        return self._active.cookie
+
+    @property
+    def needs_verification(self) -> bool:
+        return (
+            self._active.needs_verification
+            if self._active is not None
+            else False
+        )
+
+    def acquire(self) -> None:
+        if self._active is not None:
+            self.release()
+        reasons: list[str] = []
+        for candidate in (self._portal, self._logind, self._screen):
+            try:
+                candidate.acquire()
+            except Exception as exc:
+                logger.info(
+                    "flatpak backend %s failed: %s",
+                    candidate.backend,
+                    exc,
+                )
+                reasons.append(f"{candidate.backend}={exc}")
+                continue
+            self._active = candidate
+            logger.info("flatpak inhibitor backend: %s", candidate.backend)
+            return
+        raise InhibitError(
+            "no Flatpak inhibitor backend available: " + "; ".join(reasons)
+        )
+
+    def confirm(self) -> bool:
+        if self._active is None:
+            return False
+        return bool(self._active.confirm())
+
+    def release(self) -> None:
+        if self._active is None:
+            return
+        self._active.release()
+
+    def relevant_names(self) -> set[str]:
+        if self._active is None:
+            return set()
+        return self._active.relevant_names()
+
+    def watch_names(self) -> frozenset[str]:
+        return self._portal.watch_names() | self._screen.watch_names()
+
+    def set_lost_callback(self, callback: Callable[[str], None]) -> None:
+        self._portal.set_lost_callback(callback)
+
+
 class ScreenSaverInhibit:
     """Inibidor de tela na cadeia FDO -> MATE -> GSM, na conexão recebida."""
 
@@ -356,6 +633,12 @@ class ScreenSaverInhibit:
         if self.backend == "gsm":
             return {BACKEND_SPECS["gsm"].bus_name}
         return set()
+
+    def watch_names(self) -> frozenset[str]:
+        return frozenset(WATCHED_NAMES)
+
+    def set_lost_callback(self, callback: Callable[[str], None]) -> None:
+        return None
 
     # --- internos ---------------------------------------------------------
 

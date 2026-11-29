@@ -19,10 +19,16 @@ except ImportError:  # pragma: no cover - ambiente sem PyGObject
     GLibUnix = None
 
 from core import autostart
-from core.environment import BACKEND_BUS_NAMES, detect_environment
+from core.environment import (
+    BACKEND_BUS_NAMES,
+    detect_environment,
+    is_flatpak,
+)
 from core.identity import AUTOSTART_ERROR, DBUS_NAME, INTERFACE, OBJECT_PATH
 from core.inhibitors import (
     POLICYAGENT_NAME,
+    FlatpakInhibit,
+    NullInhibit,
     ScreenSaverInhibit,
     SystemdInhibit,
 )
@@ -188,10 +194,26 @@ def main(
     bus.set_exit_on_disconnect(False)
 
     loop = GLib.MainLoop()
-    systemd = SystemdInhibit(confirm_delay=confirm_delay)
-    screen = ScreenSaverInhibit(
-        bus, debounce=debounce, verify_delay=verify_delay
-    )
+    flatpak_mode = is_flatpak()
+    if flatpak_mode:
+        systemd = NullInhibit()
+        try:
+            system_bus = dbus.SystemBus()
+        except (dbus.DBusException, OSError, KeyError) as exc:
+            logger.info("system bus unavailable for logind: %s", exc)
+            system_bus = None
+        screen = FlatpakInhibit(
+            bus,
+            system_bus=system_bus,
+            debounce=debounce,
+            verify_delay=verify_delay,
+        )
+        logger.info("Flatpak mode: portal/logind/screen inhibitor chain")
+    else:
+        systemd = SystemdInhibit(confirm_delay=confirm_delay)
+        screen = ScreenSaverInhibit(
+            bus, debounce=debounce, verify_delay=verify_delay
+        )
     missing_services: set[str] = set()
     bus_dead = False
     service = None
@@ -241,8 +263,10 @@ def main(
         logger.info("instance already active on the bus; exiting this instance")
         return 0
 
+    watched_names = screen.watch_names()
+
     def on_name_owner_changed(name, old_owner, new_owner):
-        if name not in WATCHED_NAMES:
+        if name not in watched_names:
             return
         relevant = screen.relevant_names()
         if new_owner == "" and old_owner != "":
@@ -268,7 +292,7 @@ def main(
             if not missing_services:
                 machine.handle_dependency_returned()
 
-    for name in WATCHED_NAMES:
+    for name in watched_names:
         bus.add_signal_receiver(
             on_name_owner_changed,
             signal_name="NameOwnerChanged",

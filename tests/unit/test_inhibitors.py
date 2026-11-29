@@ -764,3 +764,17 @@ def test_acquire_releases_previous_cookie(fake_bus, fake_method):
     uninhibit = _calls_to(bus, FDO_NAME, "UnInhibit")
     assert len(uninhibit) == 1
     assert int(uninhibit[0][3][0]) == 9
+
+
+def test_screen_watch_names_covers_native_chain(fake_bus):
+    screen = _make_screen(fake_bus())
+
+    assert screen.watch_names() == frozenset(
+        {FDO_NAME, MATE_NAME, GSM_NAME, PA_NAME}
+    )
+
+
+def test_screen_set_lost_callback_is_noop(fake_bus):
+    screen = _make_screen(fake_bus())
+
+    assert screen.set_lost_callback(lambda reason: None) is None
