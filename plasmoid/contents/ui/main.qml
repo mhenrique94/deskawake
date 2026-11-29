@@ -59,6 +59,7 @@ PlasmoidItem {
     property int callToken: 0
     property bool daemonAutostart: false
     property string autostartError: ""
+    readonly property string daemonHint: i18n("The DeskAwake daemon is not running. Install the DeskAwake package and try again.")
 
     property int sampleToken: 0
     property string detectedVariant: ""
@@ -104,8 +105,10 @@ PlasmoidItem {
     }
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    toolTipMainText: "DeskAwake"
-    toolTipSubText: root.state === "error" ? root.lastError : ""
+    toolTipMainText: i18n("DeskAwake")
+    toolTipSubText: !daemonWatcher.registered
+        ? root.daemonHint
+        : (root.state === "error" ? root.lastError : "")
     toolTipTextFormat: Text.PlainText
 
     onWidthChanged: root.scheduleWallpaperSample()
@@ -223,10 +226,12 @@ PlasmoidItem {
     PlasmaCore.ToolTipArea {
         id: pillToolTip
         anchors.fill: parent
-        mainText: "DeskAwake"
-        subText: root.state === "error" ? root.lastError : ""
+        mainText: i18n("DeskAwake")
+        subText: !daemonWatcher.registered
+            ? root.daemonHint
+            : (root.state === "error" ? root.lastError : "")
         textFormat: Text.PlainText
-        active: root.state === "error"
+        active: !daemonWatcher.registered || root.state === "error"
         location: Plasmoid.location
 
         Kirigami.ShadowedRectangle {
@@ -304,7 +309,7 @@ PlasmoidItem {
 
                     Text {
                         id: nameLabel
-                        text: "DeskAwake"
+                        text: i18n("DeskAwake")
                         font.family: Kirigami.Theme.defaultFont.family
                         font.pixelSize: root.namePixelSize
                         font.weight: Font.DemiBold
@@ -361,7 +366,7 @@ PlasmoidItem {
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.LeftButton
-                            enabled: !root.callPending
+                            enabled: !root.callPending && daemonWatcher.registered
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.requestActive(root.state !== "on")
                         }
@@ -471,7 +476,7 @@ PlasmoidItem {
                     PlasmaComponents.ToolTip.delay: 500
                     PlasmaComponents.ToolTip.text: root.autostartError !== ""
                         ? root.autostartError
-                        : "Opções"
+                        : i18n("Options")
                     PlasmaComponents.ToolTip.visible: (hamburgerMouse.containsMouse || root.autostartError !== "")
                         && !optionsMenu.opened
                     onClicked: optionsMenu.popup()
@@ -523,15 +528,15 @@ PlasmoidItem {
 
     PlasmaCore.Action {
         id: toggleAction
-        text: root.state === "on" ? "Desativar" : "Ativar"
-        enabled: !root.callPending
+        text: root.state === "on" ? i18n("Turn off") : i18n("Turn on")
+        enabled: !root.callPending && daemonWatcher.registered
         onTriggered: root.requestActive(root.state !== "on")
     }
 
     PlasmaCore.Action {
         id: quitAction
-        text: "Sair"
-        enabled: !root.callPending
+        text: i18n("Quit")
+        enabled: !root.callPending && daemonWatcher.registered
         onTriggered: root.quitDaemon()
     }
 
@@ -816,7 +821,7 @@ PlasmoidItem {
     }
 
     function requestActive(active) {
-        if (root.callPending) {
+        if (!daemonWatcher.registered || root.callPending) {
             return
         }
 

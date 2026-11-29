@@ -10,6 +10,7 @@ from dbus.mainloop.glib import DBusGMainLoop
 
 from core import daemon
 from core.environment import Environment, detect_environment, is_wayland
+from core.i18n import _
 from core.identity import DBUS_NAME, INTERFACE, OBJECT_PATH, UI_NAME
 
 EXIT_OK = 0
@@ -22,22 +23,22 @@ FORCE_UI_ENV = "DESKAWAKE_FORCE_UI"
 BUS_ERRORS = (dbus.DBusException, OSError, KeyError)
 CALL_ERRORS = (dbus.DBusException, OSError)
 
-MSG_DAEMON_UNREACHABLE = "deskawake: daemon inacessível"
-MSG_SESSION_BUS = "deskawake: barramento de sessão indisponível"
-MSG_UI_FAILED = "deskawake: falha ao iniciar a UI"
-MSG_INVALID_STATE = "deskawake: resposta inválida do daemon"
-MSG_WAYLAND = (
-    "deskawake: a UI GTK não é suportada em Wayland; "
-    "use o Plasmoid do KDE ou repita com --force (ou DESKAWAKE_FORCE_UI=1) "
-    "para depuração"
+MSG_DAEMON_UNREACHABLE = _("deskawake: daemon unreachable")
+MSG_SESSION_BUS = _("deskawake: session bus unavailable")
+MSG_UI_FAILED = _("deskawake: failed to start the UI")
+MSG_INVALID_STATE = _("deskawake: invalid response from the daemon")
+MSG_WAYLAND = _(
+    "deskawake: the GTK UI is not supported on Wayland; "
+    "use the KDE applet or repeat with --force (or DESKAWAKE_FORCE_UI=1) "
+    "for debugging"
 )
 
-EPILOG = (
-    "Códigos de saída:\n"
-    "  status         0 = on, 1 = off ou error, 3 = daemon inacessível\n"
-    "  on|off|toggle  0 = sucesso (on/off), 1 = resultado error, 3 = daemon inacessível\n"
-    "  ui             0 = executou ou já havia instância, 1 = recusada ou falhou\n"
-    "  daemon         código de saída do daemon (0 = saída limpa)"
+EPILOG = _(
+    "Exit codes:\n"
+    "  status         0 = on, 1 = off or error, 3 = daemon unreachable\n"
+    "  on|off|toggle  0 = success (on/off), 1 = error result, 3 = daemon unreachable\n"
+    "  ui             0 = ran or an instance already existed, 1 = refused or failed\n"
+    "  daemon         daemon exit code (0 = clean exit)"
 )
 
 
@@ -57,20 +58,31 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(MSG_WAYLAND, file=sys.stderr)
             return EXIT_ERROR
         return _run_ui(ui_loader=_load_ui_main)
-    raise RuntimeError(f"subcomando desconhecido: {args.command}")
+    raise RuntimeError(f"unknown subcommand: {args.command}")
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="deskawake",
+        description=_("Controls the DeskAwake daemon."),
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+    helps = {
+        "on": _("turns the inhibition on"),
+        "off": _("turns the inhibition off"),
+        "toggle": _("toggles the inhibition"),
+        "status": _("prints the current state"),
+        "daemon": _("runs the daemon"),
+        "ui": _("opens the GTK widget"),
+    }
     for name in ("on", "off", "toggle", "status", "daemon"):
-        subparsers.add_parser(name)
-    ui_parser = subparsers.add_parser("ui")
-    ui_parser.add_argument("--force", action="store_true")
+        subparsers.add_parser(name, help=helps[name])
+    ui_parser = subparsers.add_parser("ui", help=helps["ui"])
+    ui_parser.add_argument(
+        "--force", action="store_true", help=_("opens the UI even on Wayland")
+    )
     return parser
 
 

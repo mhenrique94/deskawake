@@ -50,11 +50,11 @@ def test_help_documents_exit_codes(capsys, monkeypatch):
     for subcommand in ("on", "off", "toggle", "status", "daemon", "ui"):
         assert subcommand in captured.out
     assert (
-        "Códigos de saída:\n"
-        "  status         0 = on, 1 = off ou error, 3 = daemon inacessível\n"
-        "  on|off|toggle  0 = sucesso (on/off), 1 = resultado error, 3 = daemon inacessível\n"
-        "  ui             0 = executou ou já havia instância, 1 = recusada ou falhou\n"
-        "  daemon         código de saída do daemon (0 = saída limpa)"
+        "Exit codes:\n"
+        "  status         0 = on, 1 = off or error, 3 = daemon unreachable\n"
+        "  on|off|toggle  0 = success (on/off), 1 = error result, 3 = daemon unreachable\n"
+        "  ui             0 = ran or an instance already existed, 1 = refused or failed\n"
+        "  daemon         daemon exit code (0 = clean exit)"
     ) in captured.out
 
 
@@ -109,7 +109,7 @@ def test_status_without_owner_is_unreachable_without_getstate(monkeypatch, capsy
     captured = capsys.readouterr()
     assert code == 3
     assert captured.out == "off\n"
-    assert captured.err == "deskawake: daemon inacessível\n"
+    assert captured.err == "deskawake: daemon unreachable\n"
     assert bus.get_object_calls == []
     assert bus.calls == []
     assert bus.start_service_by_name_calls == []
@@ -166,7 +166,7 @@ def test_status_getstate_failure_is_unreachable(fake_bus, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 3
     assert captured.out == "off\n"
-    assert captured.err == "deskawake: daemon inacessível\n"
+    assert captured.err == "deskawake: daemon unreachable\n"
 
 
 @pytest.mark.parametrize("exc_type", [dbus.DBusException, OSError, KeyError])
@@ -181,7 +181,7 @@ def test_status_bus_failure_is_unreachable(exc_type, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 3
     assert captured.out == "off\n"
-    assert captured.err == "deskawake: daemon inacessível\n"
+    assert captured.err == "deskawake: daemon unreachable\n"
 
 
 def test_status_never_calls_start_service_by_name(monkeypatch):
@@ -207,7 +207,7 @@ def test_status_invalid_state_is_unreachable(fake_bus, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 3
     assert captured.out == "off\n"
-    assert captured.err == "deskawake: resposta inválida do daemon\n"
+    assert captured.err == "deskawake: invalid response from the daemon\n"
 
 
 def test_on_calls_set_active_true(fake_bus, monkeypatch, capsys):
@@ -273,7 +273,7 @@ def test_action_bus_failure_exits_unreachable(fake_bus, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 3
     assert captured.out == ""
-    assert captured.err == "deskawake: daemon inacessível\n"
+    assert captured.err == "deskawake: daemon unreachable\n"
 
 
 def test_action_invalid_state_exits_one(fake_bus, monkeypatch, capsys):
@@ -285,7 +285,7 @@ def test_action_invalid_state_exits_one(fake_bus, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 1
     assert captured.out == ""
-    assert captured.err == "deskawake: resposta inválida do daemon\n"
+    assert captured.err == "deskawake: invalid response from the daemon\n"
 
 
 def test_actions_never_check_name_has_owner(fake_bus, monkeypatch):
@@ -309,7 +309,7 @@ def test_session_bus_failure_is_unreachable_without_stdout(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 3
     assert captured.out == ""
-    assert captured.err == "deskawake: daemon inacessível\n"
+    assert captured.err == "deskawake: daemon unreachable\n"
 
 
 def test_daemon_delegates_to_core_daemon(monkeypatch):
@@ -347,9 +347,9 @@ def test_ui_refuses_wayland(monkeypatch, capsys):
     assert code == 1
     assert captured.out == ""
     assert captured.err == (
-        "deskawake: a UI GTK não é suportada em Wayland; "
-        "use o Plasmoid do KDE ou repita com --force (ou DESKAWAKE_FORCE_UI=1) "
-        "para depuração\n"
+        "deskawake: the GTK UI is not supported on Wayland; "
+        "use the KDE applet or repeat with --force (or DESKAWAKE_FORCE_UI=1) "
+        "for debugging\n"
     )
     assert loader_calls == []
 
@@ -550,7 +550,7 @@ def test_ui_bus_failure_exits_one(exc_type, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 1
     assert captured.out == ""
-    assert captured.err == "deskawake: barramento de sessão indisponível\n"
+    assert captured.err == "deskawake: session bus unavailable\n"
 
 
 def test_ui_loader_failure_exits_one(monkeypatch, capsys):
@@ -570,7 +570,7 @@ def test_ui_loader_failure_exits_one(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 1
     assert captured.out == ""
-    assert captured.err == "deskawake: falha ao iniciar a UI: ui_gtk não existe\n"
+    assert captured.err == "deskawake: failed to start the UI: ui_gtk não existe\n"
 
 
 def test_ui_unexpected_request_name_result_exits_one(monkeypatch, capsys):
@@ -588,7 +588,7 @@ def test_ui_unexpected_request_name_result_exits_one(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert code == 1
     assert captured.out == ""
-    assert captured.err == "deskawake: falha ao iniciar a UI\n"
+    assert captured.err == "deskawake: failed to start the UI\n"
     assert loader_calls == []
 
 
@@ -632,7 +632,7 @@ def test_launcher_help_from_repo_root():
     )
     assert result.returncode == 0
     assert "deskawake" in result.stdout
-    assert "Códigos de saída:" in result.stdout
+    assert "Exit codes:" in result.stdout
 
 
 def test_launcher_help_from_tmp_without_pythonpath(tmp_path):

@@ -155,11 +155,11 @@ THEME = REPO_ROOT / "ui_gtk" / "theme.py"
 def test_widget_menu_has_about_before_quit():
     source = WIDGET.read_text(encoding="utf-8")
     entries = (
-        'Gtk.MenuItem(label="Ativar")',
-        'Gtk.MenuItem(label="Tema")',
-        'Gtk.CheckMenuItem(label="Iniciar com o sistema")',
-        'Gtk.MenuItem(label="Sobre o DeskAwake…")',
-        'Gtk.MenuItem(label="Sair")',
+        'Gtk.MenuItem(label=_("Turn on"))',
+        'Gtk.MenuItem(label=_("Theme"))',
+        'Gtk.CheckMenuItem(',
+        'Gtk.MenuItem(label=_("About DeskAwake…"))',
+        'Gtk.MenuItem(label=_("Quit"))',
     )
     positions = [source.index(entry) for entry in entries]
     assert positions == sorted(positions)
@@ -170,13 +170,13 @@ def test_widget_menu_has_about_before_quit():
 def test_about_puts_author_in_body_and_links_repository_and_site():
     source = WIDGET.read_text(encoding="utf-8")
     assert "https://github.com/mhenrique94/deskawake" in source
-    assert "Repositório no GitHub" in source
+    assert "GitHub repository" in source
     assert "https://manivasoftware.com.br" in source
     assert "manivasoftware.com.br" in source
     assert "Gtk.LinkButton" in source
     assert "Marcelo Silva" in source
     assert "Maniva Software" in source
-    assert "Licença MIT" in source
+    assert "MIT License" in source
     # O nome no corpo não deve recriar o botão "Créditos" do GTK.
     assert "set_authors" not in source
     assert "set_license_type" not in source
@@ -203,7 +203,7 @@ def test_widget_has_pointer_and_accessible_names():
     assert "Gdk.Cursor.new_from_name" in source
     assert '"pointer"' in source
     assert "get_accessible().set_name" in source
-    assert "DeskAwake: ativar/desativar" in source
+    assert "DeskAwake: enable/disable" in source
 
 
 def test_tooltip_and_error_helpers_use_markup():
@@ -213,7 +213,7 @@ def test_tooltip_and_error_helpers_use_markup():
     assert "set_tooltip_text" not in widget
     assert "format_error_tooltip" in widget
     assert "markup_escape_text" in theme
-    assert "erro sem detalhes" in widget
+    assert "error without details" in widget
 
 
 def test_widget_autostart_delegates_to_core_module():

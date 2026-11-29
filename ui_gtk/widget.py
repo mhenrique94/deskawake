@@ -17,6 +17,7 @@ from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
 from core import autostart
+from core.i18n import _
 from core.config import (
     PILL_HEIGHT,
     PILL_WIDTH,
@@ -53,20 +54,20 @@ ASSETS_PATH = ROOT / "assets"
 
 PUBLIC_STATES = frozenset({"on", "off", "error"})
 DRAG_THRESHOLD = 5
-ERROR_FALLBACK = "DeskAwake: erro sem detalhes"
+ERROR_FALLBACK = _("DeskAwake: error without details")
 STATE_CLASSES = ("state-on", "state-off", "state-error")
 
 WINDOW_ACCESSIBLE_NAME = "DeskAwake"
-SWITCH_ACCESSIBLE_NAME = "DeskAwake: ativar/desativar"
+SWITCH_ACCESSIBLE_NAME = _("DeskAwake: enable/disable")
 POINTER_CURSOR_NAME = "pointer"
 
-ABOUT_COMMENTS = (
-    "Mantém a tela e o sistema acordados quando ativado.\n\n"
-    "Desenvolvido por Marcelo Silva · Maniva Software.\n"
-    "Licença MIT."
+ABOUT_COMMENTS = _(
+    "Keeps the screen and the system awake while active.\n\n"
+    "Developed by Marcelo Silva · Maniva Software.\n"
+    "MIT License."
 )
 ABOUT_REPOSITORY = "https://github.com/mhenrique94/deskawake"
-ABOUT_REPOSITORY_LABEL = "Repositório no GitHub"
+ABOUT_REPOSITORY_LABEL = _("GitHub repository")
 ABOUT_WEBSITE = "https://manivasoftware.com.br"
 ABOUT_WEBSITE_LABEL = "manivasoftware.com.br"
 ABOUT_ICON = "preferences-system-power-management"
@@ -227,19 +228,19 @@ class DeskAwakeWidget:
         self.menu.get_style_context().add_class("deskawake-menu")
         self.menu.attach_to_widget(self.window, None)
 
-        self.toggle_item = Gtk.MenuItem(label="Ativar")
+        self.toggle_item = Gtk.MenuItem(label=_("Turn on"))
         self.toggle_item.connect("activate", self._on_toggle_item)
         self.menu.append(self.toggle_item)
 
-        self.theme_item = Gtk.MenuItem(label="Tema")
+        self.theme_item = Gtk.MenuItem(label=_("Theme"))
         theme_menu = Gtk.Menu()
         theme_menu.get_style_context().add_class("deskawake-menu")
         self.theme_items: dict[str, Gtk.RadioMenuItem] = {}
         group = None
         for value, label in (
-            ("auto", "Automático"),
-            ("light", "Claro"),
-            ("dark", "Escuro"),
+            ("auto", _("Auto")),
+            ("light", _("Light")),
+            ("dark", _("Dark")),
         ):
             item = Gtk.RadioMenuItem(label=label)
             if group is None:
@@ -252,17 +253,19 @@ class DeskAwakeWidget:
         self.theme_item.set_submenu(theme_menu)
         self.menu.append(self.theme_item)
 
-        self.autostart_item = Gtk.CheckMenuItem(label="Iniciar com o sistema")
+        self.autostart_item = Gtk.CheckMenuItem(
+            label=_("Start with the system")
+        )
         self.autostart_item.connect("toggled", self._on_autostart_toggled)
         self.menu.append(self.autostart_item)
 
         self.menu.append(Gtk.SeparatorMenuItem())
 
-        self.about_item = Gtk.MenuItem(label="Sobre o DeskAwake…")
+        self.about_item = Gtk.MenuItem(label=_("About DeskAwake…"))
         self.about_item.connect("activate", lambda *_: self._show_about())
         self.menu.append(self.about_item)
 
-        self.quit_item = Gtk.MenuItem(label="Sair")
+        self.quit_item = Gtk.MenuItem(label=_("Quit"))
         self.quit_item.connect("activate", lambda *_: self._quit())
         self.menu.append(self.quit_item)
 
@@ -744,7 +747,7 @@ class DeskAwakeWidget:
 
     def _update_menu(self) -> None:
         self.toggle_item.set_label(
-            "Desativar" if self.state == "on" else "Ativar"
+            _("Turn off") if self.state == "on" else _("Turn on")
         )
         self._updating_menu = True
         try:
@@ -934,7 +937,7 @@ class DeskAwakeWidget:
             modal=True,
             message_type=Gtk.MessageType.ERROR,
             buttons=Gtk.ButtonsType.CLOSE,
-            text="DeskAwake: erro ao alterar o autostart",
+            text=_("DeskAwake: failed to change autostart"),
         )
         dialog.format_secondary_text(detail)
         dialog.run()
