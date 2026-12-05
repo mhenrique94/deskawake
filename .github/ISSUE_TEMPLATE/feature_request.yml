@@ -1,0 +1,56 @@
+name: Pedido de funcionalidade / Feature request
+description: Proponha uma melhoria ou funcionalidade. Descreva o problema antes da solução. / Propose an improvement or feature. Describe the problem before the solution.
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pela proposta. Preencha em português ou inglês. / Thanks for the proposal. Fill in Portuguese or English.
+
+        Para dúvidas abertas, use as [Discussions](https://github.com/mhenrique94/deskawake/discussions). / For open questions, use Discussions.
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Problema e motivação / Problem and motivation
+      description: Qual problema você tem hoje? Por que a funcionalidade importa? / What problem do you have today? Why does it matter?
+      placeholder: "Ex.: uso duas telas e queria ... / e.g. I use two screens and would like to ..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta / Proposal
+      description: Como você imagina a solução? Descreva o comportamento esperado. / How do you imagine the solution? Describe the expected behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Onde isso impacta? / Where does it apply?
+      description: Marque tudo que fizer sentido. / Select all that apply.
+      multiple: true
+      options:
+        - Daemon/núcleo / Daemon/core
+        - Widget GTK (MATE) / GTK widget (MATE)
+        - Plasmoid (KDE) / Plasmoid (KDE)
+        - Flatpak
+        - CLI
+        - Empacotamento/release / Packaging/release
+        - Não sei / Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas / Alternatives considered
+      description: Outras formas de resolver o problema, incluindo workarounds. / Other ways to solve the problem, including workarounds.
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto adicional / Additional context
+      description: Capturas, links ou detalhes do ambiente. Remova dados pessoais. / Screenshots, links or environment details. Remove personal data.
+    validations:
+      required: false
