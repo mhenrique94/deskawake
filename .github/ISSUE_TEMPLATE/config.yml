@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Dúvidas e discussões / Questions and discussions
+    url: https://github.com/mhenrique94/deskawake/discussions
+    about: Pergunte, compartilhe configurações e discuta ideias antes de abrir uma issue. / Ask questions, share setups and discuss ideas before opening an issue.
+  - name: Relato privado de vulnerabilidade / Private vulnerability report
+    url: https://github.com/mhenrique94/deskawake/security/advisories/new
+    about: Não abra issue pública para vulnerabilidades; use este canal privado. / Do not open a public issue for vulnerabilities; use this private channel.

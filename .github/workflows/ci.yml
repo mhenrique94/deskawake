@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +24,7 @@ jobs:
         run: |
           python3 -m venv --system-site-packages .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install pytest
+          .venv/bin/pip install pytest pyyaml
       - name: Suíte completa
         run: dbus-run-session -- .venv/bin/python -m pytest -q
       - name: Validar desktop e AppStream

@@ -1,0 +1,101 @@
+name: Relatório de compatibilidade / Compatibility report
+description: Registre como o DeskAwake se comporta na sua distro, ambiente gráfico e sessão. / Record how DeskAwake behaves on your distro, desktop and session.
+title: "[compat]: "
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use este template para relatar o que funciona e o que não funciona no seu ambiente. Preencha em português ou inglês. / Use this template to report what works and what does not in your environment. Fill in Portuguese or English.
+
+        Para bugs com passos claros de reprodução, prefira o template de bug. / For bugs with clear reproduction steps, prefer the bug template.
+  - type: input
+    id: distro
+    attributes:
+      label: Distribuição e versão / Distribution and version
+      placeholder: "Linux Mint 22.3 / Kubuntu 26.04 / Fedora 43"
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Ambiente gráfico ou WM e versão / Desktop environment or WM and version
+      placeholder: "MATE 1.26 / KDE Plasma 6.6 / GNOME 49 / Sway 1.10"
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: Sessão gráfica / Session type
+      options:
+        - X11
+        - Wayland
+        - Não sei / Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Canal de instalação / Install channel
+      options:
+        - .deb (apt/dpkg)
+        - Flatpak
+        - install.sh (per-user)
+        - KDE Store (Plasmoid)
+        - Outro / Other
+        - Não sei / Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Backend de inibição detectado / Detected inhibitor backend
+      description: Se não souber, rode `./verify.sh` e cole a saída no campo abaixo. / If unsure, run `./verify.sh` and paste the output in the field below.
+      options:
+        - fdo (org.freedesktop.ScreenSaver)
+        - mate (org.mate.ScreenSaver)
+        - gsm (org.gnome.SessionManager)
+        - portal (Flatpak)
+        - logind
+        - systemd-inhibit
+        - Não sei / Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: Saída de `./verify.sh` / `./verify.sh` output
+      description: Use o caminho equivalente do seu canal de instalação. Remova dados pessoais. / Use the equivalent path for your install channel. Remove personal data.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: idle_behavior
+    attributes:
+      label: Comportamento com ociosidade / Idle behavior
+      description: Com o DeskAwake ligado, a tela apaga/bloqueia ou o sistema suspende por inatividade? Quanto tempo levou? / With DeskAwake on, does the screen blank/lock or does the system suspend when idle? How long did it take?
+    validations:
+      required: true
+  - type: textarea
+    id: lid_suspend_behavior
+    attributes:
+      label: Tampa e suspensão manual / Lid and manual suspend
+      description: Fechar a tampa e `systemctl suspend` continuam funcionando? Isso é esperado. / Does closing the lid and `systemctl suspend` still work? That is expected.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Observações / Notes
+      description: Logs, limitações ou qualquer detalhe que ajude na triagem. / Logs, limitations or anything that helps triage.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmações / Confirmations
+      options:
+        - label: Removi dados pessoais e segredos dos logs. / I removed personal data and secrets from the logs.
+          required: true
+        - label: Este relato não é uma vulnerabilidade de segurança. / This report is not a security vulnerability.
+          required: true
