@@ -12,8 +12,11 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 
 try:
+    import gi
+
+    gi.require_version("GLibUnix", "2.0")
     from gi.repository import GLib, GLibUnix
-except ImportError:  # pragma: no cover - ambiente sem PyGObject
+except (ImportError, ValueError):  # pragma: no cover - ambiente sem PyGObject
     from gi.repository import GLib
 
     GLibUnix = None
@@ -35,6 +38,7 @@ LOG_BACKUP_COUNT = 1
 VERIFY_DELAY = 6.0
 DEBOUNCE = 5.0
 CONFIRM_DELAY = 0.2
+SYSTEMD_CHECK_INTERVAL = 2.0
 
 WATCHED_NAMES = (
     BACKEND_BUS_NAMES["fdo"],
@@ -148,6 +152,17 @@ def _install_signal_handlers(handler) -> None:
 
     install(signal.SIGTERM)
     install(signal.SIGINT)
+
+
+def _ensure_systemd_inhibit(systemd, machine) -> bool:
+    if machine.public_state != "on" or systemd.alive:
+        return GLib.SOURCE_CONTINUE
+    logger.warning("systemd-inhibit não está ativo; reiniciando")
+    try:
+        systemd.start()
+    except Exception as exc:
+        logger.error("falha ao reiniciar o systemd-inhibit: %s", exc)
+    return GLib.SOURCE_CONTINUE
 
 
 def main(
@@ -285,6 +300,13 @@ def main(
         return GLib.SOURCE_REMOVE
 
     _install_signal_handlers(on_signal)
+
+    GLib.timeout_add(
+        int(SYSTEMD_CHECK_INTERVAL * 1000),
+        _ensure_systemd_inhibit,
+        systemd,
+        machine,
+    )
 
     try:
         environment = detect_environment(bus=bus)
