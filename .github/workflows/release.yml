@@ -20,12 +20,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             gettext desktop-file-utils appstream dbus-x11 \
-            python3-gi python3-dbus libglib2.0-bin systemd
+            python3-gi python3-dbus gir1.2-gtk-3.0 libglib2.0-bin systemd
       - name: Preparar Python
         run: |
           python3 -m venv --system-site-packages .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install pytest
+          .venv/bin/pip install pytest pyyaml
       - name: Suíte completa
         run: dbus-run-session -- .venv/bin/python -m pytest -q
       - name: Validar tag x versão
