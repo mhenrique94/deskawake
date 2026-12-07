@@ -3,9 +3,12 @@ set -euo pipefail
 umask 022
 export LC_ALL=C
 
-SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/deskawake"
+APP_ID="br.com.manivasoftware.DeskAwake"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+SHARE="$DATA_HOME/deskawake"
 LAUNCHER="$HOME/.local/bin/deskawake"
-SERVICE="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services/org.local.DeskAwake.service"
+LAUNCH_BIN="$HOME/.local/bin/deskawake-launch"
+SERVICE="$DATA_HOME/dbus-1/services/$APP_ID.service"
 DESKTOP="${XDG_CURRENT_DESKTOP:-}"
 KDE_POLL_SECONDS=8
 MATE_POLL_SECONDS=3
@@ -88,10 +91,22 @@ resolve_binary() {
     return 1
 }
 
+resolve_launcher() {
+    local candidate
+
+    for candidate in "$LAUNCH_BIN" "$SHARE/bin/deskawake-launch" "/usr/bin/deskawake-launch"; do
+        if [[ -x "$candidate" ]]; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
 resolve_service() {
     local candidate
 
-    for candidate in "$SERVICE" "/usr/share/dbus-1/services/org.local.DeskAwake.service"; do
+    for candidate in "$SERVICE" "/usr/share/dbus-1/services/$APP_ID.service"; do
         if [[ -f "$candidate" ]]; then
             printf '%s' "$candidate"
             return 0
@@ -113,10 +128,17 @@ warn_duplicate_installations() {
     if ((has_user && has_system)); then
         warn "instalações per-user e system-wide detectadas; a per-user tem precedência no PATH"
     fi
+
+    if command -v flatpak >/dev/null 2>&1 \
+        && flatpak list --app --columns=application 2>/dev/null | grep -qx "$APP_ID"; then
+        warn "Flatpak instalado em ~/.var/app/$APP_ID; ele é independente desta instalação"
+    fi
 }
 
 DESKAWAKE="$(resolve_binary || true)"
-if [[ -z "$DESKAWAKE" ]] || [[ ! -f "$(resolve_service || true)" ]]; then
+LAUNCHER_BIN="$(resolve_launcher || true)"
+if [[ -z "$DESKAWAKE" ]] || [[ -z "$LAUNCHER_BIN" ]] \
+    || [[ ! -f "$(resolve_service || true)" ]]; then
     fail "DeskAwake não instalado; rode ./install.sh ou instale o .deb de um release"
 fi
 

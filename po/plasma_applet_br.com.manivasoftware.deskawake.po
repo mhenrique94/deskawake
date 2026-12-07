@@ -1,0 +1,49 @@
+# Tradução pt_BR do Plasmoid do DeskAwake.
+# Copyright (C) 2026 Maniva Software.
+# This file is distributed under the same license as the DeskAwake package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: DeskAwake 0.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/mhenrique94/deskawake/issues\n"
+"POT-Creation-Date: 2026-11-29 02:00-0300\n"
+"PO-Revision-Date: 2026-11-29 02:00-0300\n"
+"Last-Translator: Marcelo Silva <contato@manivasoftware.com.br>\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: plasmoid/contents/ui/main.qml
+msgid "DeskAwake"
+msgstr "DeskAwake"
+
+#: plasmoid/contents/ui/main.qml
+msgid "Turn on"
+msgstr "Ativar"
+
+#: plasmoid/contents/ui/main.qml
+msgid "Turn off"
+msgstr "Desativar"
+
+#: plasmoid/contents/ui/main.qml
+msgid "Quit"
+msgstr "Sair"
+
+#: plasmoid/contents/ui/main.qml
+msgid "Options"
+msgstr "Opções"
+
+#: plasmoid/contents/ui/main.qml
+msgid "Start with the system"
+msgstr "Iniciar com o sistema"
+
+#: plasmoid/contents/ui/main.qml
+msgid ""
+"The DeskAwake daemon is not running. Install the DeskAwake package and try "
+"again."
+msgstr ""
+"O daemon do DeskAwake não está em execução. Instale o pacote DeskAwake e "
+"tente novamente."

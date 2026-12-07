@@ -36,6 +36,20 @@ FAKE_SYSTEMD_INHIBIT = """
 exit 0
 """
 
+FAKE_MSGFMT = """
+#!/usr/bin/env python3
+import struct
+import sys
+from pathlib import Path
+
+args = sys.argv[1:]
+if "-o" in args:
+    target = Path(args[args.index("-o") + 1])
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(struct.pack("<7I", 0x950412DE, 0, 0, 28, 28, 0, 0))
+sys.exit(0)
+"""
+
 FAKE_KPKG = """
 #!/usr/bin/env python3
 import json
@@ -52,16 +66,23 @@ if os.environ.get("KPKG_FAIL") == "1":
     sys.exit(1)
 
 args = sys.argv[1:]
-target = (
-    Path(os.environ["XDG_DATA_HOME"])
-    / "plasma"
-    / "plasmoids"
-    / "org.local.deskawake"
-)
+plasmoids = Path(os.environ["XDG_DATA_HOME"]) / "plasma" / "plasmoids"
 if "-r" in args:
-    shutil.rmtree(target, ignore_errors=True)
+    plugin_id = args[args.index("-r") + 1]
+    shutil.rmtree(plasmoids / plugin_id, ignore_errors=True)
 elif "-i" in args or "-u" in args:
+    source = Path(args[-1])
+    metadata = json.loads(
+        (source / "metadata.json").read_text(encoding="utf-8")
+    )
+    target = plasmoids / metadata["KPlugin"]["Id"]
     target.mkdir(parents=True, exist_ok=True)
+    for source_path in source.rglob("*"):
+        if source_path.is_file():
+            relative = source_path.relative_to(source)
+            destination = target / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(source_path.read_bytes())
     (target / "metadata.json").write_text("{}\\n", encoding="utf-8")
 sys.exit(0)
 """
@@ -165,7 +186,34 @@ class Sandbox:
             self.data
             / "dbus-1"
             / "services"
-            / "org.local.DeskAwake.service"
+            / "br.com.manivasoftware.DeskAwake.service"
+        )
+
+    @property
+    def desktop(self) -> Path:
+        return (
+            self.data
+            / "applications"
+            / "br.com.manivasoftware.DeskAwake.desktop"
+        )
+
+    @property
+    def metainfo(self) -> Path:
+        return (
+            self.data
+            / "metainfo"
+            / "br.com.manivasoftware.DeskAwake.metainfo.xml"
+        )
+
+    @property
+    def icon(self) -> Path:
+        return (
+            self.data
+            / "icons"
+            / "hicolor"
+            / "scalable"
+            / "apps"
+            / "br.com.manivasoftware.DeskAwake.svg"
         )
 
     @property
@@ -173,12 +221,16 @@ class Sandbox:
         return self.home / ".config" / "autostart"
 
     @property
+    def launcher_launch(self) -> Path:
+        return self.home / ".local" / "bin" / "deskawake-launch"
+
+    @property
     def plasmoid(self) -> Path:
         return (
             self.data
             / "plasma"
             / "plasmoids"
-            / "org.local.deskawake"
+            / "br.com.manivasoftware.deskawake"
         )
 
     def run(
@@ -249,6 +301,8 @@ def sandbox(tmp_path: Path) -> Sandbox:
         "KPKG_LOG",
         "GDBUS_LOG",
         "GDBUS_STATE",
+        "XDG_CONFIG_HOME",
+        "XDG_STATE_HOME",
     ):
         env.pop(name, None)
 
@@ -268,6 +322,7 @@ def sandbox(tmp_path: Path) -> Sandbox:
     )
     _write_executable(bin_dir / "systemd-inhibit", FAKE_SYSTEMD_INHIBIT)
     _write_executable(bin_dir / "kpackagetool6", FAKE_KPKG)
+    _write_executable(bin_dir / "msgfmt", FAKE_MSGFMT)
     _write_executable(bin_dir / "gdbus", FAKE_GDBUS)
 
     return Sandbox(tmp_path, env)
@@ -317,8 +372,12 @@ def _install_verify_fakes(sandbox: Sandbox) -> None:
     service = sandbox.service
     service.parent.mkdir(parents=True, exist_ok=True)
     service.write_text(
-        "[D-BUS Service]\nName=org.local.DeskAwake\nExec=/bin/true\n",
+        "[D-BUS Service]\nName=br.com.manivasoftware.DeskAwake\nExec=/bin/true\n",
         encoding="utf-8",
+    )
+    _write_executable(
+        sandbox.share / "bin" / "deskawake-launch",
+        "#!/bin/sh\nexit 0\n",
     )
 
     _write_executable(
@@ -408,11 +467,22 @@ def test_install_only_mate_copies_code(sandbox: Sandbox):
     assert (sandbox.share / "core").is_dir()
     assert (sandbox.share / "ui_gtk").is_dir()
     assert (sandbox.share / "assets").is_dir()
-    assert (sandbox.share / "data" / "deskawake-widget.desktop").is_file()
+    assert not (sandbox.share / "data").exists()
+    assert (
+        sandbox.share / "locale" / "pt_BR" / "LC_MESSAGES" / "deskawake.mo"
+    ).is_file()
 
     binary = sandbox.share / "bin" / "deskawake"
+    launch = sandbox.share / "bin" / "deskawake-launch"
     assert binary.is_file()
+    assert launch.is_file()
     assert stat.S_IMODE(binary.stat().st_mode) == 0o755
+    assert stat.S_IMODE(launch.stat().st_mode) == 0o755
+    assert sandbox.launcher_launch.is_file()
+    assert sandbox.desktop.is_file()
+    assert sandbox.metainfo.is_file()
+    assert sandbox.icon.is_file()
+    assert not sandbox.autostart.exists()
 
 
 def test_install_only_mate_renders_files(sandbox: Sandbox):
@@ -436,20 +506,12 @@ def test_install_only_mate_renders_files(sandbox: Sandbox):
     assert f"Exec={exec_path} daemon" in service_text
     assert "@EXEC@" not in service_text
 
-    daemon_entry = sandbox.autostart / "deskawake-daemon.desktop"
-    widget_entry = sandbox.autostart / "deskawake-widget.desktop"
-    assert daemon_entry.is_file()
-    assert widget_entry.is_file()
-    assert stat.S_IMODE(daemon_entry.stat().st_mode) == 0o644
-    assert stat.S_IMODE(widget_entry.stat().st_mode) == 0o644
+    assert not sandbox.autostart.exists()
 
-    daemon_text = daemon_entry.read_text(encoding="utf-8")
-    widget_text = widget_entry.read_text(encoding="utf-8")
-    assert f"Exec={exec_path} daemon" in daemon_text
-    assert f"Exec={exec_path} ui" in widget_text
-    assert "OnlyShowIn=MATE;" in widget_text
-    assert "@EXEC@" not in daemon_text
-    assert "@EXEC@" not in widget_text
+    desktop_text = sandbox.desktop.read_text(encoding="utf-8")
+    launch_path = sandbox.share / "bin" / "deskawake-launch"
+    assert f"Exec={launch_path}" in desktop_text
+    assert "@EXEC@" not in desktop_text
 
 
 def test_install_only_mate_does_not_call_kpackagetool6(sandbox: Sandbox):
@@ -477,6 +539,45 @@ def test_install_only_mate_is_idempotent(sandbox: Sandbox):
     assert leftovers == []
 
 
+def test_install_removes_legacy_autostart_and_keeps_new(sandbox: Sandbox):
+    autostart = sandbox.autostart
+    autostart.mkdir(parents=True)
+    legacy_daemon = autostart / "deskawake-daemon.desktop"
+    legacy_widget = autostart / "deskawake-widget.desktop"
+    legacy_daemon.write_text(
+        f"[Desktop Entry]\nExec={sandbox.share}/bin/deskawake daemon\n",
+        encoding="utf-8",
+    )
+    legacy_widget.write_text(
+        f"[Desktop Entry]\nExec={sandbox.share}/bin/deskawake ui\n",
+        encoding="utf-8",
+    )
+
+    result = sandbox.run("install.sh", "--only-mate")
+
+    assert result.returncode == 0, result.stderr
+    assert not legacy_daemon.exists()
+    assert not legacy_widget.exists()
+
+    new_daemon = autostart / "deskawake-daemon.desktop"
+    new_widget = autostart / "deskawake-widget.desktop"
+    new_daemon.write_text(
+        f"[Desktop Entry]\nExec={sandbox.share}/bin/deskawake-launch "
+        "--daemon-only\n",
+        encoding="utf-8",
+    )
+    new_widget.write_text(
+        f"[Desktop Entry]\nExec={sandbox.share}/bin/deskawake-launch\n",
+        encoding="utf-8",
+    )
+
+    second = sandbox.run("install.sh", "--only-mate")
+
+    assert second.returncode == 0, second.stderr
+    assert new_daemon.exists()
+    assert new_widget.exists()
+
+
 def test_install_does_not_stop_daemon(sandbox: Sandbox):
     result = sandbox.run("install.sh", "--only-mate")
 
@@ -492,12 +593,21 @@ def test_install_only_kde_with_tool_installs_daemon_and_plasmoid(
     assert result.returncode == 0, result.stderr
     assert (sandbox.share / "core").is_dir()
     assert (sandbox.share / "bin" / "deskawake").is_file()
+    assert (sandbox.share / "bin" / "deskawake-launch").is_file()
     assert not (sandbox.share / "ui_gtk").exists()
-    assert not (sandbox.share / "assets").exists()
+    assert (sandbox.share / "assets").is_dir()
     assert sandbox.service.is_file()
-    assert (sandbox.autostart / "deskawake-daemon.desktop").is_file()
-    assert not (sandbox.autostart / "deskawake-widget.desktop").exists()
+    assert not sandbox.autostart.exists()
+    assert sandbox.desktop.is_file()
     assert (sandbox.plasmoid / "metadata.json").is_file()
+    assert (
+        sandbox.plasmoid
+        / "contents"
+        / "locale"
+        / "pt_BR"
+        / "LC_MESSAGES"
+        / "plasma_applet_br.com.manivasoftware.deskawake.mo"
+    ).is_file()
 
     calls = sandbox.kpkg_calls()
     assert any(call[:3] == ["-t", "Plasma/Applet", "-i"] for call in calls)
@@ -614,6 +724,22 @@ def test_install_rejects_unknown_flag(sandbox: Sandbox):
     assert not sandbox.share.exists()
 
 
+def test_uninstall_rejects_relative_xdg_state_home(sandbox: Sandbox):
+    workdir = sandbox.root / "cwd"
+    workdir.mkdir()
+
+    result = sandbox.run(
+        "uninstall.sh",
+        env_extra={"XDG_STATE_HOME": "relative"},
+        cwd=workdir,
+    )
+
+    assert result.returncode == 2
+    assert "XDG_STATE_HOME" in result.stderr
+    assert "caminho absoluto obrigatório" in result.stderr
+    assert list(workdir.iterdir()) == []
+
+
 def test_scripts_reject_relative_xdg_data_home(sandbox: Sandbox):
     workdir = sandbox.root / "cwd"
     workdir.mkdir()
@@ -699,7 +825,10 @@ def test_install_renders_paths_with_sed_specials(sandbox: Sandbox):
     assert result.returncode == 0, result.stderr
     exec_path = data / "deskawake" / "bin" / "deskawake"
     service = (
-        data / "dbus-1" / "services" / "org.local.DeskAwake.service"
+        data
+        / "dbus-1"
+        / "services"
+        / "br.com.manivasoftware.DeskAwake.service"
     ).read_text(encoding="utf-8")
     assert f"Exec={exec_path} daemon" in service
     assert "@EXEC@" not in service
@@ -811,14 +940,21 @@ def test_install_handles_home_with_spaces(sandbox: Sandbox):
     binary = share / "bin" / "deskawake"
     exec_path = f'"{binary}"'
     service = (
-        data / "dbus-1" / "services" / "org.local.DeskAwake.service"
+        data
+        / "dbus-1"
+        / "services"
+        / "br.com.manivasoftware.DeskAwake.service"
     ).read_text(encoding="utf-8")
     assert f"Exec={exec_path} daemon" in service
 
-    daemon_entry = (
-        home / ".config" / "autostart" / "deskawake-daemon.desktop"
+    launch_binary = share / "bin" / "deskawake-launch"
+    desktop = (
+        data
+        / "applications"
+        / "br.com.manivasoftware.DeskAwake.desktop"
     ).read_text(encoding="utf-8")
-    assert f"Exec={exec_path} daemon" in daemon_entry
+    assert f'Exec="{launch_binary}"' in desktop
+    assert not (home / ".config" / "autostart").exists()
 
     launcher = (home / ".local" / "bin" / "deskawake").read_text(
         encoding="utf-8"
@@ -854,10 +990,14 @@ def test_uninstall_removes_everything_and_preserves_config(sandbox: Sandbox):
     assert result.returncode == 0, result.stderr
     assert not sandbox.share.exists()
     assert not sandbox.launcher.exists()
+    assert not sandbox.launcher_launch.exists()
     assert not sandbox.service.exists()
+    assert not sandbox.desktop.exists()
+    assert not sandbox.metainfo.exists()
+    assert not sandbox.icon.exists()
     assert not (sandbox.autostart / "deskawake-daemon.desktop").exists()
     assert not (sandbox.autostart / "deskawake-widget.desktop").exists()
-    assert not state.parent.exists()
+    assert state.is_file()
     assert config.is_file()
 
 
@@ -873,20 +1013,40 @@ def test_uninstall_is_idempotent(sandbox: Sandbox):
     assert sandbox.snapshot() == after_first
 
 
-def test_uninstall_purge_removes_config(sandbox: Sandbox):
+def test_uninstall_purge_removes_config_and_state(sandbox: Sandbox):
     assert sandbox.run("install.sh", "--only-mate").returncode == 0
     config_dir = sandbox.home / ".config" / "deskawake"
     config_dir.mkdir(parents=True, exist_ok=True)
     (config_dir / "config.json").write_text("{}", encoding="utf-8")
+    state_dir = sandbox.home / ".local" / "state" / "deskawake"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    (state_dir / "daemon.log").write_text("log\n", encoding="utf-8")
 
     result = sandbox.run("uninstall.sh", "--purge")
 
     assert result.returncode == 0, result.stderr
     assert not config_dir.exists()
+    assert not state_dir.exists()
+
+
+def test_uninstall_removes_legacy_service(sandbox: Sandbox):
+    legacy = (
+        sandbox.data
+        / "dbus-1"
+        / "services"
+        / "org.local.DeskAwake.service"
+    )
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text("[D-BUS Service]\n", encoding="utf-8")
+
+    result = sandbox.run("uninstall.sh")
+
+    assert result.returncode == 0, result.stderr
+    assert not legacy.exists()
 
 
 def test_uninstall_stops_daemon_by_quit(sandbox: Sandbox):
-    sandbox.set_owner("org.local.DeskAwake", 12345)
+    sandbox.set_owner("br.com.manivasoftware.DeskAwake", 12345)
 
     result = sandbox.run("uninstall.sh")
 
@@ -895,13 +1055,13 @@ def test_uninstall_stops_daemon_by_quit(sandbox: Sandbox):
         any("Quit" in argument for argument in call)
         for call in sandbox.gdbus_calls()
     )
-    assert sandbox.read_owners().get("org.local.DeskAwake") is None
+    assert sandbox.read_owners().get("br.com.manivasoftware.DeskAwake") is None
 
 
 def test_uninstall_falls_back_to_pid(sandbox: Sandbox):
     process = subprocess.Popen(["sleep", "60"])
     try:
-        sandbox.set_owner("org.local.DeskAwake", process.pid)
+        sandbox.set_owner("br.com.manivasoftware.DeskAwake", process.pid)
 
         result = sandbox.run(
             "uninstall.sh",
@@ -926,7 +1086,7 @@ def test_uninstall_falls_back_to_pid(sandbox: Sandbox):
 def test_uninstall_stops_ui_widget(sandbox: Sandbox):
     process = subprocess.Popen(["sleep", "60"])
     try:
-        sandbox.set_owner("org.local.DeskAwake.Ui", process.pid)
+        sandbox.set_owner("br.com.manivasoftware.DeskAwake.Ui", process.pid)
 
         result = sandbox.run("uninstall.sh")
 
@@ -998,3 +1158,39 @@ def test_uninstall_rejects_unknown_flag(sandbox: Sandbox):
     result = sandbox.run("uninstall.sh", "--wat")
 
     assert result.returncode == 2
+
+
+def test_upgrade_from_010_removes_legacy_paths_and_preserves_state(
+    sandbox: Sandbox,
+):
+    legacy_service = (
+        sandbox.data
+        / "dbus-1"
+        / "services"
+        / "org.local.DeskAwake.service"
+    )
+    legacy_service.parent.mkdir(parents=True, exist_ok=True)
+    legacy_service.write_text(
+        "[D-BUS Service]\nName=org.local.DeskAwake\n",
+        encoding="utf-8",
+    )
+    legacy_plasmoid = (
+        sandbox.data / "plasma" / "plasmoids" / "org.local.deskawake"
+    )
+    legacy_plasmoid.mkdir(parents=True)
+    (legacy_plasmoid / "metadata.json").write_text("{}", encoding="utf-8")
+
+    config = sandbox.home / ".config" / "deskawake" / "config.json"
+    config.parent.mkdir(parents=True)
+    config.write_text('{"version": 1, "theme": "dark"}', encoding="utf-8")
+    state = sandbox.home / ".local" / "state" / "deskawake" / "daemon.log"
+    state.parent.mkdir(parents=True)
+    state.write_text("log\n", encoding="utf-8")
+
+    result = sandbox.run("install.sh", "--only-mate")
+
+    assert result.returncode == 0, result.stderr
+    assert not legacy_service.exists()
+    assert not legacy_plasmoid.exists()
+    assert config.read_text(encoding="utf-8") == '{"version": 1, "theme": "dark"}'
+    assert state.read_text(encoding="utf-8") == "log\n"

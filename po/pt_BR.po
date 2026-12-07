@@ -1,0 +1,242 @@
+# Tradução pt_BR do DeskAwake.
+# Copyright (C) 2026 Maniva Software.
+# This file is distributed under the same license as the DeskAwake package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: DeskAwake 0.2.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 02:26-0300\n"
+"PO-Revision-Date: 2026-11-29 02:00-0300\n"
+"Last-Translator: Marcelo Silva <contato@manivasoftware.com.br>\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: core/cli.py
+msgid "deskawake: daemon unreachable"
+msgstr "deskawake: daemon inacessível"
+
+#: core/cli.py
+msgid "deskawake: session bus unavailable"
+msgstr "deskawake: barramento de sessão indisponível"
+
+#: core/cli.py
+msgid "deskawake: failed to start the UI"
+msgstr "deskawake: falha ao iniciar a UI"
+
+#: core/cli.py
+msgid "deskawake: invalid response from the daemon"
+msgstr "deskawake: resposta inválida do daemon"
+
+#: core/cli.py
+msgid ""
+"deskawake: the GTK UI is not supported on Wayland; use the KDE applet or "
+"repeat with --force (or DESKAWAKE_FORCE_UI=1) for debugging"
+msgstr ""
+"deskawake: a UI GTK não é suportada em Wayland; use o Plasmoid do KDE ou "
+"repita com --force (ou DESKAWAKE_FORCE_UI=1) para depuração"
+
+#: core/cli.py
+msgid ""
+"Exit codes:\n"
+"  status         0 = on, 1 = off or error, 3 = daemon unreachable\n"
+"  on|off|toggle  0 = success (on/off), 1 = error result, 3 = daemon "
+"unreachable\n"
+"  ui             0 = ran or an instance already existed, 1 = refused or "
+"failed\n"
+"  daemon         daemon exit code (0 = clean exit)"
+msgstr ""
+"Códigos de saída:\n"
+"  status         0 = on, 1 = off ou error, 3 = daemon inacessível\n"
+"  on|off|toggle  0 = sucesso (on/off), 1 = resultado error, 3 = daemon "
+"inacessível\n"
+"  ui             0 = executou ou já havia instância, 1 = recusada ou falhou\n"
+"  daemon         código de saída do daemon (0 = saída limpa)"
+
+#: core/cli.py
+msgid "Controls the DeskAwake daemon."
+msgstr "Controla o daemon do DeskAwake."
+
+#: core/cli.py
+msgid "turns the inhibition on"
+msgstr "ativa a inibição"
+
+#: core/cli.py
+msgid "turns the inhibition off"
+msgstr "desativa a inibição"
+
+#: core/cli.py
+msgid "toggles the inhibition"
+msgstr "alterna a inibição"
+
+#: core/cli.py
+msgid "prints the current state"
+msgstr "imprime o estado atual"
+
+#: core/cli.py
+msgid "runs the daemon"
+msgstr "executa o daemon"
+
+#: core/cli.py
+msgid "opens the GTK widget"
+msgstr "abre o widget GTK"
+
+#: core/cli.py
+msgid "opens the UI even on Wayland"
+msgstr "abre a UI mesmo em Wayland"
+
+#: core/daemon.py
+#, python-format
+msgid "service %s disappeared"
+msgstr "o serviço %s desapareceu"
+
+#: core/launcher.py
+msgid ""
+"deskawake-launch: the GTK UI requires X11; on Wayland use the KDE applet or "
+"the deskawake command line (on/off), or log in with an X11 session"
+msgstr ""
+"deskawake-launch: a UI GTK exige X11; em Wayland use o Plasmoid do KDE ou a "
+"linha de comando deskawake (on/off), ou entre numa sessão X11"
+
+#: core/launcher.py
+msgid ""
+"Use: deskawake-launch [--daemon-only]\n"
+"\n"
+"Opens the DeskAwake interface on X11 desktops and starts only the\n"
+"daemon on KDE Plasma. On other Wayland desktops the GTK interface\n"
+"is not supported."
+msgstr ""
+"Uso: deskawake-launch [--daemon-only]\n"
+"\n"
+"Abre a interface do DeskAwake em desktops X11 e inicia apenas o daemon\n"
+"no KDE Plasma. Em outros desktops Wayland a interface GTK não é\n"
+"suportada."
+
+#: core/launcher.py
+msgid "DeskAwake is running"
+msgstr "O DeskAwake está em execução"
+
+#: core/launcher.py
+msgid "Install the DeskAwake applet from the KDE Store to control it."
+msgstr "Instale o Plasmoid do DeskAwake pela KDE Store para controlá-lo."
+
+#: core/state.py
+msgid "failed to recover the screen inhibition"
+msgstr "falha ao recuperar a inibição de tela"
+
+#: core/state.py
+msgid "failed to activate DeskAwake"
+msgstr "falha ao ativar o DeskAwake"
+
+#: core/state.py
+msgid "the screen inhibition was not confirmed"
+msgstr "a inibição de tela não foi confirmada"
+
+#: core/inhibitors.py
+msgid "portal is not available"
+msgstr "o portal não está disponível"
+
+#: core/inhibitors.py
+msgid "logind is not available"
+msgstr "o logind não está disponível"
+
+#: core/autostart.py
+msgid "could not write the autostart file"
+msgstr "não foi possível gravar o arquivo de autostart"
+
+#: core/autostart.py
+msgid "could not remove the autostart file"
+msgstr "não foi possível remover o arquivo de autostart"
+
+#: core/inhibitors.py
+msgid "the desktop ended the inhibition"
+msgstr "o desktop encerrou a inibição"
+
+#: core/inhibitors.py
+msgid "could not start systemd-inhibit"
+msgstr "não foi possível iniciar o systemd-inhibit"
+
+#: core/inhibitors.py
+msgid "systemd-inhibit exited"
+msgstr "o systemd-inhibit encerrou"
+
+#: core/inhibitors.py
+#, python-format
+msgid "systemd-inhibit exited with code %s before inhibiting"
+msgstr "o systemd-inhibit encerrou com código %s antes de inibir"
+
+#: core/inhibitors.py
+msgid "no Flatpak inhibitor backend available"
+msgstr "nenhum backend de inibição do Flatpak disponível"
+
+#: core/inhibitors.py
+msgid "no screen inhibitor backend available"
+msgstr "nenhum backend de inibição de tela disponível"
+
+#: ui_gtk/widget.py
+msgid "DeskAwake: error without details"
+msgstr "DeskAwake: erro sem detalhes"
+
+#: ui_gtk/widget.py
+msgid "DeskAwake: enable/disable"
+msgstr "DeskAwake: ativar/desativar"
+
+#: ui_gtk/widget.py
+msgid ""
+"Keeps the screen and the system awake while active.\n"
+"\n"
+"Developed by Marcelo Silva · Maniva Software.\n"
+"MIT License."
+msgstr ""
+"Mantém a tela e o sistema acordados quando ativado.\n"
+"\n"
+"Desenvolvido por Marcelo Silva · Maniva Software.\n"
+"Licença MIT."
+
+#: ui_gtk/widget.py
+msgid "GitHub repository"
+msgstr "Repositório no GitHub"
+
+#: ui_gtk/widget.py
+msgid "Turn on"
+msgstr "Ativar"
+
+#: ui_gtk/widget.py
+msgid "Theme"
+msgstr "Tema"
+
+#: ui_gtk/widget.py
+msgid "Auto"
+msgstr "Automático"
+
+#: ui_gtk/widget.py
+msgid "Light"
+msgstr "Claro"
+
+#: ui_gtk/widget.py
+msgid "Dark"
+msgstr "Escuro"
+
+#: ui_gtk/widget.py
+msgid "Start with the system"
+msgstr "Iniciar com o sistema"
+
+#: ui_gtk/widget.py
+msgid "About DeskAwake…"
+msgstr "Sobre o DeskAwake…"
+
+#: ui_gtk/widget.py
+msgid "Quit"
+msgstr "Sair"
+
+#: ui_gtk/widget.py
+msgid "Turn off"
+msgstr "Desativar"
+
+#: ui_gtk/widget.py
+msgid "DeskAwake: failed to change autostart"
+msgstr "DeskAwake: erro ao alterar o autostart"

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=DeskAwake
+Name[pt_BR]=DeskAwake
+GenericName=Keep Awake
+GenericName[pt_BR]=Manter Acordado
+Comment=Keeps the screen and the system awake while active
+Comment[pt_BR]=Mantém a tela e o sistema acordados quando ativado
+Exec=deskawake-launch
+Icon=br.com.manivasoftware.DeskAwake
+Terminal=false
+Categories=Utility;
+Keywords=awake;idle;screen;inhibit;
+Keywords[pt_BR]=acordado;ocioso;tela;inibir;
+StartupNotify=false

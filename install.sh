@@ -5,9 +5,15 @@ umask 022
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/deskawake"
 BIN_DIR="$HOME/.local/bin"
-SERVICE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
-AUTOSTART_DIR="$HOME/.config/autostart"
-PLASMOID_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/org.local.deskawake"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+SERVICE_DIR="$DATA_HOME/dbus-1/services"
+APPS_DIR="$DATA_HOME/applications"
+METAINFO_DIR="$DATA_HOME/metainfo"
+ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
+PLASMOID_ID="br.com.manivasoftware.deskawake"
+PLASMOID_DIR="$DATA_HOME/plasma/plasmoids/$PLASMOID_ID"
+LEGACY_PLASMOID_DIR="$DATA_HOME/plasma/plasmoids/org.local.deskawake"
+LEGACY_AUTOSTART_DIR="$HOME/.config/autostart"
 KPKG_TOOL=${KPKG_TOOL:-kpackagetool6}
 
 TARGET=""
@@ -74,7 +80,7 @@ refuse_system_package() {
 cleanup() {
     local file
     for file in "${TEMP_FILES[@]}"; do
-        rm -f -- "$file"
+        rm -rf -- "$file"
     done
     if [[ -n "$STAGE" && -d "$STAGE" ]]; then
         rm -rf -- "$STAGE"
@@ -208,6 +214,8 @@ module_status() {
 print_deps() {
     printf '%s\n' "Dependências obrigatórias (runtime):"
     printf '%s\n' "  apt install python3-gi python3-dbus systemd libglib2.0-bin"
+    printf '\n%s\n' "Build das traduções:"
+    printf '%s\n' "  apt install gettext"
     printf '\n%s\n' "KDE (necessário apenas para o Plasmoid):"
     printf '%s\n' "  apt install kpackagetool6"
     printf '\n%s\n' "Opcional (fonte Inter):"
@@ -218,6 +226,7 @@ print_deps() {
     printf '  %-16s %s\n' "dbus" "$(module_status dbus)"
     printf '  %-16s %s\n' "systemd-inhibit" "$(dep_status systemd-inhibit)"
     printf '  %-16s %s\n' "gdbus" "$(dep_status gdbus)"
+    printf '  %-16s %s\n' "msgfmt" "$(dep_status msgfmt)"
     printf '  %-16s %s\n' "kpackagetool6" "$(kpackage_status)"
 }
 
@@ -230,6 +239,7 @@ check_install_deps() {
     have_python_module dbus || missing+=("dbus")
     have_command systemd-inhibit || missing+=("systemd-inhibit")
     have_command gdbus || missing+=("gdbus")
+    have_command msgfmt || missing+=("msgfmt (gettext)")
 
     if ((${#missing[@]})); then
         for name in "${missing[@]}"; do
@@ -268,6 +278,14 @@ exec_value() {
     fi
 }
 
+launcher_value() {
+    if [[ "$SHARE/bin/deskawake-launch" == *" "* ]]; then
+        printf '"%s"' "$SHARE/bin/deskawake-launch"
+    else
+        printf '%s' "$SHARE/bin/deskawake-launch"
+    fi
+}
+
 render_template() {
     local source_file="$1"
     local target_file="$2"
@@ -287,8 +305,9 @@ render_template() {
     mv -- "$tmp" "$target_file"
 }
 
-write_launcher() {
-    local target="$BIN_DIR/deskawake"
+write_wrapper() {
+    local name="$1"
+    local target="$BIN_DIR/$name"
     local tmp
     local launcher_path
     local escaped
@@ -296,7 +315,7 @@ write_launcher() {
     mkdir -p -- "$BIN_DIR"
     tmp="$(mktemp "${target}.XXXXXX")"
     TEMP_FILES+=("$tmp")
-    launcher_path="$SHARE/bin/deskawake"
+    launcher_path="$SHARE/bin/$name"
     escaped=${launcher_path//\'/\'\\\'\'}
     {
         printf '#!/bin/sh\n'
@@ -304,6 +323,11 @@ write_launcher() {
     } >"$tmp"
     chmod 755 "$tmp"
     mv -- "$tmp" "$target"
+}
+
+write_launcher() {
+    write_wrapper deskawake
+    write_wrapper deskawake-launch
 }
 
 stage_share() {
@@ -314,15 +338,19 @@ stage_share() {
     cp -a -- "$REPO_DIR/core" "$STAGE/core"
     mkdir -p -- "$STAGE/bin"
     cp -a -- "$REPO_DIR/bin/deskawake" "$STAGE/bin/deskawake"
-    chmod 755 "$STAGE/bin/deskawake"
+    cp -a -- "$REPO_DIR/bin/deskawake-launch" "$STAGE/bin/deskawake-launch"
+    chmod 755 "$STAGE/bin/deskawake" "$STAGE/bin/deskawake-launch"
+    cp -a -- "$REPO_DIR/assets" "$STAGE/assets"
+    rm -rf -- "$STAGE/assets/screenshots"
 
     if ((WANT_GTK)); then
         cp -a -- "$REPO_DIR/ui_gtk" "$STAGE/ui_gtk"
-        cp -a -- "$REPO_DIR/assets" "$STAGE/assets"
-        mkdir -p -- "$STAGE/data"
-        cp -a -- "$REPO_DIR/data/deskawake-widget.desktop" \
-            "$STAGE/data/deskawake-widget.desktop"
     fi
+
+    mkdir -p -- "$STAGE/locale/pt_BR/LC_MESSAGES"
+    msgfmt --check -o "$STAGE/locale/pt_BR/LC_MESSAGES/deskawake.mo" \
+        "$REPO_DIR/po/pt_BR.po" \
+        || die "falha ao compilar po/pt_BR.po"
 
     find "$STAGE" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
     find "$STAGE" \
@@ -336,22 +364,69 @@ stage_share() {
 
 install_plasmoid() {
     local mode="-i"
+    local stage
+    local domain="plasma_applet_$PLASMOID_ID"
 
     if [[ -d "$PLASMOID_DIR" ]]; then
         mode="-u"
     fi
 
-    if "$KPKG_TOOL" -t Plasma/Applet "$mode" "$REPO_DIR/plasmoid"; then
+    stage="$(mktemp -d)"
+    TEMP_FILES+=("$stage")
+    cp -a -- "$REPO_DIR/plasmoid/metadata.json" "$stage/metadata.json"
+    cp -a -- "$REPO_DIR/plasmoid/contents" "$stage/contents"
+    cp -a -- "$REPO_DIR/LICENSE" "$stage/LICENSE"
+    mkdir -p -- "$stage/contents/locale/pt_BR/LC_MESSAGES"
+    msgfmt --check \
+        -o "$stage/contents/locale/pt_BR/LC_MESSAGES/$domain.mo" \
+        "$REPO_DIR/po/$domain.po" \
+        || return 1
+
+    if "$KPKG_TOOL" -t Plasma/Applet "$mode" "$stage"; then
         return 0
     fi
 
     if [[ "$mode" == "-u" ]]; then
         warn "atualização do Plasmoid falhou; tentando instalação limpa"
-        "$KPKG_TOOL" -t Plasma/Applet -i "$REPO_DIR/plasmoid" || return 1
+        "$KPKG_TOOL" -t Plasma/Applet -i "$stage" || return 1
         return 0
     fi
 
     return 1
+}
+
+install_desktop_files() {
+    local exec_line
+    exec_line="$(escape_sed "$(launcher_value)")"
+
+    mkdir -p -- "$APPS_DIR" "$METAINFO_DIR" "$ICON_DIR"
+    sed "s|^Exec=.*|Exec=${exec_line}|" \
+        "$REPO_DIR/data/br.com.manivasoftware.DeskAwake.desktop" \
+        >"$APPS_DIR/br.com.manivasoftware.DeskAwake.desktop"
+    install -m 644 \
+        "$REPO_DIR/data/br.com.manivasoftware.DeskAwake.metainfo.xml" \
+        "$METAINFO_DIR/br.com.manivasoftware.DeskAwake.metainfo.xml"
+    install -m 644 "$REPO_DIR/assets/br.com.manivasoftware.DeskAwake.svg" \
+        "$ICON_DIR/br.com.manivasoftware.DeskAwake.svg"
+}
+
+cleanup_legacy() {
+    # Remove apenas os caminhos da instalação per-user anterior.
+    rm -f -- "$SERVICE_DIR/org.local.DeskAwake.service"
+    rm -rf -- "$LEGACY_PLASMOID_DIR"
+
+    # A 0.1.0 criava autostart incondicional; a 0.2.0 é opt-in. Remove só as
+    # entradas antigas (Exec aponta para bin/deskawake), preservando as novas
+    # (bin/deskawake-launch) que o usuário tenha ativado pelos toggles.
+    local entry
+    for entry in \
+        "$LEGACY_AUTOSTART_DIR/deskawake-daemon.desktop" \
+        "$LEGACY_AUTOSTART_DIR/deskawake-widget.desktop"; do
+        [[ -f "$entry" ]] || continue
+        if grep -Eq '^Exec=.*/bin/deskawake"?([[:space:]]|$)' "$entry"; then
+            rm -f -- "$entry"
+        fi
+    done
 }
 
 if ((INSTALL_DEPS)); then
@@ -376,19 +451,11 @@ check_install_deps
 stage_share
 
 write_launcher
+cleanup_legacy
 render_template \
-    "$REPO_DIR/data/org.local.DeskAwake.service" \
-    "$SERVICE_DIR/org.local.DeskAwake.service"
-render_template \
-    "$REPO_DIR/data/deskawake-daemon.desktop" \
-    "$AUTOSTART_DIR/deskawake-daemon.desktop"
-
-if ((WANT_GTK)); then
-    # O autostart do widget preserva OnlyShowIn=MATE; vindo do template.
-    render_template \
-        "$REPO_DIR/data/deskawake-widget.desktop" \
-        "$AUTOSTART_DIR/deskawake-widget.desktop"
-fi
+    "$REPO_DIR/data/br.com.manivasoftware.DeskAwake.service" \
+    "$SERVICE_DIR/br.com.manivasoftware.DeskAwake.service"
+install_desktop_files
 
 if ((WANT_KDE && KPKG_AVAILABLE)); then
     if ! install_plasmoid; then
@@ -402,13 +469,9 @@ fi
 
 log "instalação concluída (alvo: $TARGET)"
 log "código: \"$SHARE\""
-log "launcher: \"$BIN_DIR/deskawake\""
-log "serviço D-Bus: \"$SERVICE_DIR/org.local.DeskAwake.service\""
-log "autostart do daemon: \"$AUTOSTART_DIR/deskawake-daemon.desktop\""
-
-if ((WANT_GTK)); then
-    log "autostart do widget: \"$AUTOSTART_DIR/deskawake-widget.desktop\""
-fi
+log "launcher: \"$BIN_DIR/deskawake\" e \"$BIN_DIR/deskawake-launch\""
+log "serviço D-Bus: \"$SERVICE_DIR/br.com.manivasoftware.DeskAwake.service\""
+log "entrada de menu: \"$APPS_DIR/br.com.manivasoftware.DeskAwake.desktop\""
 
 if ((WANT_KDE && KPKG_AVAILABLE)); then
     log "Plasmoid: \"$PLASMOID_DIR\""
@@ -419,11 +482,12 @@ if ((WANT_KDE && !KPKG_AVAILABLE)); then
 fi
 
 if ((WANT_GTK)); then
-    log "próximo passo: execute \"deskawake ui\" ou saia e entre na sessão para o autostart"
+    log "próximo passo: abra \"DeskAwake\" no menu; o autostart é opcional e fica no menu do widget"
 fi
 
 if ((WANT_KDE && KPKG_AVAILABLE)); then
     log "próximo passo: adicione o DeskAwake em \"Adicionar widgets\" do Plasma"
+    log "o autostart do daemon é opcional e fica no menu do Plasmoid"
 fi
 
 case ":$PATH:" in

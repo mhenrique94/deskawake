@@ -7,8 +7,11 @@ cd -- "$REPO_ROOT"
 
 PKG_NAME="deskawake"
 ARCH="all"
+APP_ID="br.com.manivasoftware.DeskAwake"
+PLASMOID_ID="br.com.manivasoftware.deskawake"
+PLASMOID_DOMAIN="plasma_applet_${PLASMOID_ID}"
 EXEC_PATH="/usr/bin/deskawake"
-PLASMOID_DIR="org.local.deskawake"
+LAUNCH_PATH="/usr/bin/deskawake-launch"
 
 OUTPUT_DIR="dist"
 ALLOW_DIRTY=0
@@ -76,29 +79,13 @@ while (($#)); do
     shift
 done
 
-for tool in dpkg-deb git gzip sha256sum md5sum python3; do
-    command -v "$tool" >/dev/null 2>&1 || die "ferramenta ausente: $tool"
+for tool in dpkg-deb git gzip sha256sum md5sum python3 msgfmt; do
+    command -v "$tool" >/dev/null 2>&1 \
+        || die "ferramenta ausente: $tool (instale gettext para msgfmt)"
 done
 
-VERSION="$(python3 -c 'import core; print(core.__version__)')"
-if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    die "versão inválida em core.__version__: $VERSION"
-fi
-
-PYPROJECT_VERSION="$(sed -n 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' pyproject.toml | head -n1)"
-if [[ "$PYPROJECT_VERSION" != "$VERSION" ]]; then
-    die "versão divergente em pyproject.toml: $PYPROJECT_VERSION (core: $VERSION)"
-fi
-
-METADATA_VERSION="$(python3 -c 'import json, pathlib; print(json.loads(pathlib.Path("plasmoid/metadata.json").read_text(encoding="utf-8"))["KPlugin"]["Version"])')"
-if [[ "$METADATA_VERSION" != "$VERSION" ]]; then
-    die "versão divergente em plasmoid/metadata.json: $METADATA_VERSION (core: $VERSION)"
-fi
-
-CHANGELOG_VERSION="$(sed -n '1s/^deskawake (\([^)]*\)).*/\1/p' packaging/debian/changelog)"
-if [[ "$CHANGELOG_VERSION" != "$VERSION" ]]; then
-    die "versão divergente em packaging/debian/changelog: $CHANGELOG_VERSION (core: $VERSION)"
-fi
+VERSION="$(packaging/check-version.sh)" \
+    || die "versão inconsistente entre os arquivos do projeto"
 
 if [[ -n "$(git status --porcelain)" ]]; then
     if ((ALLOW_DIRTY)); then
@@ -116,6 +103,7 @@ SUMS="$OUTPUT_DIR/SHA256SUMS"
 
 STAGE="$(mktemp -d)"
 LIB_DIR="$STAGE/usr/lib/deskawake"
+PLASMOID_DIR="$STAGE/usr/share/plasma/plasmoids/$PLASMOID_ID"
 mkdir -p -- \
     "$STAGE/DEBIAN" \
     "$STAGE/usr/bin" \
@@ -124,15 +112,37 @@ mkdir -p -- \
     "$LIB_DIR/ui_gtk" \
     "$LIB_DIR/assets" \
     "$STAGE/usr/share/dbus-1/services" \
-    "$STAGE/etc/xdg/autostart" \
-    "$STAGE/usr/share/plasma/plasmoids/$PLASMOID_DIR" \
+    "$STAGE/usr/share/applications" \
+    "$STAGE/usr/share/metainfo" \
+    "$STAGE/usr/share/icons/hicolor/scalable/apps" \
+    "$STAGE/usr/share/locale/pt_BR/LC_MESSAGES" \
+    "$PLASMOID_DIR/contents/locale/pt_BR/LC_MESSAGES" \
     "$STAGE/usr/share/doc/$PKG_NAME"
 
 cp -a -- core/. "$LIB_DIR/core/"
 cp -a -- ui_gtk/. "$LIB_DIR/ui_gtk/"
 cp -a -- assets/. "$LIB_DIR/assets/"
+rm -rf -- "$LIB_DIR/assets/screenshots"
 cp -a -- bin/deskawake "$LIB_DIR/bin/deskawake"
-cp -a -- plasmoid/. "$STAGE/usr/share/plasma/plasmoids/$PLASMOID_DIR/"
+cp -a -- bin/deskawake-launch "$LIB_DIR/bin/deskawake-launch"
+cp -a -- data/br.com.manivasoftware.DeskAwake.desktop \
+    "$STAGE/usr/share/applications/$APP_ID.desktop"
+cp -a -- data/br.com.manivasoftware.DeskAwake.metainfo.xml \
+    "$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
+cp -a -- "assets/$APP_ID.svg" \
+    "$STAGE/usr/share/icons/hicolor/scalable/apps/$APP_ID.svg"
+cp -a -- plasmoid/metadata.json "$PLASMOID_DIR/metadata.json"
+cp -a -- plasmoid/preview.png "$PLASMOID_DIR/preview.png"
+cp -a -- plasmoid/contents/. "$PLASMOID_DIR/contents/"
+cp -a -- LICENSE "$PLASMOID_DIR/LICENSE"
+
+msgfmt --check -o "$STAGE/usr/share/locale/pt_BR/LC_MESSAGES/deskawake.mo" \
+    po/pt_BR.po \
+    || die "falha ao compilar po/pt_BR.po"
+msgfmt --check \
+    -o "$PLASMOID_DIR/contents/locale/pt_BR/LC_MESSAGES/$PLASMOID_DOMAIN.mo" \
+    "po/$PLASMOID_DOMAIN.po" \
+    || die "falha ao compilar o catálogo do Plasmoid"
 
 find "$STAGE" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
 find "$STAGE" \
@@ -141,9 +151,11 @@ find "$STAGE" \
 
 find "$STAGE" -type d -exec chmod 755 {} +
 find "$STAGE" -type f -exec chmod 644 {} +
-chmod 755 "$LIB_DIR/bin/deskawake"
+chmod 755 "$LIB_DIR/bin/deskawake" "$LIB_DIR/bin/deskawake-launch"
 
 ln -sfn ../lib/deskawake/bin/deskawake "$STAGE/usr/bin/deskawake"
+ln -sfn ../lib/deskawake/bin/deskawake-launch \
+    "$STAGE/usr/bin/deskawake-launch"
 
 render_template() {
     local source_file="$1"
@@ -157,14 +169,8 @@ render_template() {
 }
 
 render_template \
-    data/org.local.DeskAwake.service \
-    "$STAGE/usr/share/dbus-1/services/org.local.DeskAwake.service"
-render_template \
-    data/deskawake-daemon.desktop \
-    "$STAGE/etc/xdg/autostart/deskawake-daemon.desktop"
-render_template \
-    data/deskawake-widget.desktop \
-    "$STAGE/etc/xdg/autostart/deskawake-widget.desktop"
+    data/br.com.manivasoftware.DeskAwake.service \
+    "$STAGE/usr/share/dbus-1/services/$APP_ID.service"
 
 install -m 644 packaging/debian/copyright \
     "$STAGE/usr/share/doc/$PKG_NAME/copyright"
@@ -227,25 +233,36 @@ done
     || die "Architecture inesperada no .deb"
 
 CONTENTS="$(dpkg-deb --contents "$DEB_FILE")"
-if printf '%s\n' "$CONTENTS" | grep -Eq '__pycache__|\.py[co]|tests/|data/|docs'; then
+if printf '%s\n' "$CONTENTS" | grep -Eq '__pycache__|\.py[co]|tests/|docs'; then
     die "artefato contém arquivos indevidos"
+fi
+if printf '%s\n' "$CONTENTS" | grep -Eq 'etc/xdg/autostart|org\.local|screenshots'; then
+    die "artefato contém caminhos proibidos (autostart/legado/screenshots)"
 fi
 printf '%s\n' "$CONTENTS" \
     | grep -q 'usr/bin/deskawake -> ../lib/deskawake/bin/deskawake' \
     || die "symlink /usr/bin/deskawake ausente"
+printf '%s\n' "$CONTENTS" \
+    | grep -q 'usr/bin/deskawake-launch -> ../lib/deskawake/bin/deskawake-launch' \
+    || die "symlink /usr/bin/deskawake-launch ausente"
 
 for path in \
     "usr/lib/deskawake/bin/deskawake" \
+    "usr/lib/deskawake/bin/deskawake-launch" \
     "usr/lib/deskawake/core/__init__.py" \
+    "usr/lib/deskawake/core/identity.py" \
     "usr/lib/deskawake/ui_gtk/widget.py" \
-    "usr/lib/deskawake/assets/deskawake.svg" \
-    "usr/share/dbus-1/services/org.local.DeskAwake.service" \
-    "etc/xdg/autostart/deskawake-daemon.desktop" \
-    "etc/xdg/autostart/deskawake-widget.desktop" \
-    "usr/share/plasma/plasmoids/$PLASMOID_DIR/metadata.json" \
-    "usr/share/plasma/plasmoids/$PLASMOID_DIR/preview.png" \
-    "usr/share/plasma/plasmoids/$PLASMOID_DIR/contents/ui/main.qml" \
-    "usr/share/plasma/plasmoids/$PLASMOID_DIR/contents/ui/assets/deskawake.svg" \
+    "usr/lib/deskawake/assets/$APP_ID.svg" \
+    "usr/share/dbus-1/services/$APP_ID.service" \
+    "usr/share/applications/$APP_ID.desktop" \
+    "usr/share/metainfo/$APP_ID.metainfo.xml" \
+    "usr/share/icons/hicolor/scalable/apps/$APP_ID.svg" \
+    "usr/share/locale/pt_BR/LC_MESSAGES/deskawake.mo" \
+    "usr/share/plasma/plasmoids/$PLASMOID_ID/metadata.json" \
+    "usr/share/plasma/plasmoids/$PLASMOID_ID/preview.png" \
+    "usr/share/plasma/plasmoids/$PLASMOID_ID/LICENSE" \
+    "usr/share/plasma/plasmoids/$PLASMOID_ID/contents/ui/main.qml" \
+    "usr/share/plasma/plasmoids/$PLASMOID_ID/contents/locale/pt_BR/LC_MESSAGES/$PLASMOID_DOMAIN.mo" \
     "usr/share/doc/$PKG_NAME/copyright" \
     "usr/share/doc/$PKG_NAME/changelog.Debian.gz"; do
     printf '%s\n' "$CONTENTS" | grep -q "$path" \

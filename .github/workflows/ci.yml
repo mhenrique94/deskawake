@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gettext desktop-file-utils appstream dbus-x11 \
+            python3-gi python3-dbus gir1.2-gtk-3.0 libglib2.0-bin systemd
+      - name: Preparar Python
+        run: |
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install pytest
+      - name: Suíte completa
+        run: dbus-run-session -- .venv/bin/python -m pytest -q
+      - name: Validar desktop e AppStream
+        run: |
+          desktop-file-validate data/br.com.manivasoftware.DeskAwake.desktop
+          appstreamcli validate --no-net data/br.com.manivasoftware.DeskAwake.metainfo.xml
+      - name: Validar catálogos
+        run: |
+          packaging/check-po.sh po/pt_BR.po
+          packaging/check-po.sh po/plasma_applet_br.com.manivasoftware.deskawake.po
+      - name: Validar versão
+        run: packaging/check-version.sh
+      - name: Construir .deb e pacote da KDE Store
+        run: |
+          packaging/build-all.sh --output dist
+          cd dist && sha256sum -c SHA256SUMS
+      - name: Publicar artefato do PR
+        uses: actions/upload-artifact@v4
+        with:
+          name: deskawake-pr-${{ github.sha }}
+          path: dist/
+          retention-days: 14

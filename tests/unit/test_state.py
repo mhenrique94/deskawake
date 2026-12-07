@@ -74,7 +74,7 @@ def test_invalid_dependencies_raise_runtime_error():
     machine = StateMachine(lambda state: None)
 
     assert machine.deactivate() == "off"
-    with pytest.raises(RuntimeError, match="inibidores"):
+    with pytest.raises(RuntimeError, match="inhibitors"):
         machine.activate()
 
 
@@ -588,7 +588,7 @@ def test_liveness_return_failure_uses_recovery_fallback(
 
     machine.handle_dependency_returned()
 
-    assert machine.last_error == "falha ao recuperar a inibição de tela"
+    assert machine.last_error == "failed to recover the screen inhibition"
 
 
 def test_liveness_return_ignored_when_not_awaiting_dependency_return(

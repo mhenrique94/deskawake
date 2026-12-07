@@ -15,13 +15,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gettext desktop-file-utils appstream dbus-x11 \
+            python3-gi python3-dbus libglib2.0-bin systemd
+      - name: Preparar Python
+        run: |
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install pytest
+      - name: Suíte completa
+        run: dbus-run-session -- .venv/bin/python -m pytest -q
       - name: Validar tag x versão
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           VERSION=$(python3 -c 'import core; print(core.__version__)')
           test "$GITHUB_REF_NAME" = "v$VERSION"
-      - name: Build (.deb, tarball, SHA256SUMS)
-        run: packaging/build-deb.sh
+      - name: Build (.deb, tarball, pacote da KDE Store, SHA256SUMS)
+        run: packaging/build-all.sh --output dist
       - name: Smoke test em ubuntu:24.04
         run: packaging/test-deb.sh
       - name: Checksums
@@ -33,11 +46,13 @@ jobs:
           {
             echo "## DeskAwake $VERSION"
             echo
-            echo "Instalação:"
+            echo "Canais:"
             echo
-            echo "    sudo apt install ./deskawake_${VERSION}_all.deb"
+            echo "- \`.deb\` (MATE/X11 e KDE Plasma): \`sudo apt install ./deskawake_${VERSION}_all.deb\`"
+            echo "- KDE Store (Plasmoid): anexo \`br.com.manivasoftware.deskawake-${VERSION}.tar.gz\`"
+            echo "- Flatpak: em revisão no Flathub (https://flathub.org); acompanhe o status no PR de submissão"
             echo
-            echo "Verificação: sha256sum -c SHA256SUMS"
+            echo "Verificação: \`sha256sum -c SHA256SUMS\`"
           } > "$RUNNER_TEMP/release-notes.md"
       - name: Publicar release
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -48,6 +63,7 @@ jobs:
           FILES=(
             "dist/deskawake_${VERSION}_all.deb"
             "dist/deskawake-${VERSION}.tar.gz"
+            "dist/br.com.manivasoftware.deskawake-${VERSION}.tar.gz"
             "dist/SHA256SUMS"
           )
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then

@@ -4,6 +4,7 @@ import os
 import shutil
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
 import dbus
 
@@ -63,3 +64,10 @@ def detect_environment(
 
 def is_wayland(env: Environment) -> bool:
     return env.session_type.lower() == "wayland"
+
+
+def is_flatpak(env: Mapping[str, str] | None = None) -> bool:
+    source = os.environ if env is None else env
+    if source.get("FLATPAK_ID"):
+        return True
+    return Path("/.flatpak-info").exists()

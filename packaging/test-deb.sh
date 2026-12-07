@@ -73,6 +73,10 @@ PKG="$(basename -- "$DEB")"
 CONTAINER_SCRIPT="$(cat <<'CONTAINER'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+# A imagem do Ubuntu exclui traduções por padrão; o pacote precisa ser
+# validado com o catálogo instalado de verdade.
+printf '%s\n' 'path-include=/usr/share/locale/*/LC_MESSAGES/*.mo' \
+    >> /etc/dpkg/dpkg.cfg.d/excludes
 # Como root no container a escrita de .pyc criaria __pycache__ em /usr/lib;
 # na sessão real o diretório é somente leitura para o usuário.
 export PYTHONDONTWRITEBYTECODE=1
@@ -93,11 +97,9 @@ assert_installed() {
     local rc
     local path
     local daemon_exec
-    local widget_exec
 
     # Os padrões usam [d] para o texto do script não casar com o pgrep -f abaixo.
     daemon_exec='^Exec=/usr/bin/[d]eskawake daemon$'
-    widget_exec='^Exec=/usr/bin/[d]eskawake ui$'
 
     status="$(dpkg-query -W -f='${Status}' deskawake)"
     [[ "$status" == *"install ok installed"* ]] || fail "pacote não instalado: $status"
@@ -105,38 +107,54 @@ assert_installed() {
     [[ -L /usr/bin/deskawake ]] || fail "/usr/bin/deskawake não é symlink"
     [[ "$(readlink -f /usr/bin/deskawake)" == "/usr/lib/deskawake/bin/deskawake" ]] \
         || fail "symlink de /usr/bin/deskawake incorreto"
+    [[ -L /usr/bin/deskawake-launch ]] || fail "/usr/bin/deskawake-launch não é symlink"
+    [[ "$(readlink -f /usr/bin/deskawake-launch)" == "/usr/lib/deskawake/bin/deskawake-launch" ]] \
+        || fail "symlink de /usr/bin/deskawake-launch incorreto"
 
     for path in \
         /usr/lib/deskawake/bin/deskawake \
+        /usr/lib/deskawake/bin/deskawake-launch \
         /usr/lib/deskawake/core/__init__.py \
+        /usr/lib/deskawake/core/identity.py \
         /usr/lib/deskawake/ui_gtk/widget.py \
-        /usr/lib/deskawake/assets/deskawake.svg \
-        /usr/share/dbus-1/services/org.local.DeskAwake.service \
-        /etc/xdg/autostart/deskawake-daemon.desktop \
-        /etc/xdg/autostart/deskawake-widget.desktop \
-        /usr/share/plasma/plasmoids/org.local.deskawake/metadata.json \
-        /usr/share/plasma/plasmoids/org.local.deskawake/preview.png \
-        /usr/share/plasma/plasmoids/org.local.deskawake/contents/ui/main.qml \
+        /usr/lib/deskawake/assets/br.com.manivasoftware.DeskAwake.svg \
+        /usr/share/dbus-1/services/br.com.manivasoftware.DeskAwake.service \
+        /usr/share/applications/br.com.manivasoftware.DeskAwake.desktop \
+        /usr/share/metainfo/br.com.manivasoftware.DeskAwake.metainfo.xml \
+        /usr/share/icons/hicolor/scalable/apps/br.com.manivasoftware.DeskAwake.svg \
+        /usr/share/locale/pt_BR/LC_MESSAGES/deskawake.mo \
+        /usr/share/plasma/plasmoids/br.com.manivasoftware.deskawake/metadata.json \
+        /usr/share/plasma/plasmoids/br.com.manivasoftware.deskawake/preview.png \
+        /usr/share/plasma/plasmoids/br.com.manivasoftware.deskawake/LICENSE \
+        /usr/share/plasma/plasmoids/br.com.manivasoftware.deskawake/contents/ui/main.qml \
+        /usr/share/plasma/plasmoids/br.com.manivasoftware.deskawake/contents/locale/pt_BR/LC_MESSAGES/plasma_applet_br.com.manivasoftware.deskawake.mo \
         /usr/share/doc/deskawake/copyright \
         /usr/share/doc/deskawake/changelog.Debian.gz; do
         [[ -e "$path" ]] || fail "caminho ausente: $path"
     done
 
-    grep -q "$daemon_exec" \
-        /usr/share/dbus-1/services/org.local.DeskAwake.service \
-        || fail "Exec do .service incorreto"
-    grep -q "$daemon_exec" \
+    for path in \
         /etc/xdg/autostart/deskawake-daemon.desktop \
-        || fail "Exec do autostart do daemon incorreto"
-    grep -q "$widget_exec" \
-        /etc/xdg/autostart/deskawake-widget.desktop \
-        || fail "Exec do autostart do widget incorreto"
+        /etc/xdg/autostart/deskawake-widget.desktop; do
+        [[ ! -e "$path" ]] || fail "autostart system-wide indevido: $path"
+    done
+
+    grep -q "$daemon_exec" \
+        /usr/share/dbus-1/services/br.com.manivasoftware.DeskAwake.service \
+        || fail "Exec do .service incorreto"
+    grep -q '^Exec=deskawake-launch$' \
+        /usr/share/applications/br.com.manivasoftware.DeskAwake.desktop \
+        || fail "Exec do .desktop incorreto"
+    if dpkg -L deskawake | grep -q 'org.local'; then
+        fail "resíduo org.local no pacote"
+    fi
 
     if pgrep -f '[d]eskawake daemon' >/dev/null 2>&1; then
         fail "processo iniciado durante a instalação"
     fi
 
     deskawake --help >/dev/null || fail "deskawake --help falhou"
+    deskawake-launch --help >/dev/null || fail "deskawake-launch --help falhou"
 
     set +e
     output="$(deskawake status 2>/dev/null)"
@@ -157,10 +175,10 @@ assert_removed() {
     for path in \
         /usr/lib/deskawake \
         /usr/bin/deskawake \
-        /usr/share/dbus-1/services/org.local.DeskAwake.service \
-        /etc/xdg/autostart/deskawake-daemon.desktop \
-        /etc/xdg/autostart/deskawake-widget.desktop \
-        /usr/share/plasma/plasmoids/org.local.deskawake; do
+        /usr/bin/deskawake-launch \
+        /usr/share/dbus-1/services/br.com.manivasoftware.DeskAwake.service \
+        /usr/share/applications/br.com.manivasoftware.DeskAwake.desktop \
+        /usr/share/plasma/plasmoids/br.com.manivasoftware.deskawake; do
         [[ ! -e "$path" && ! -L "$path" ]] || fail "resíduo após a remoção: $path"
     done
 

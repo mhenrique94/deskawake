@@ -5,7 +5,8 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
-CONFIG_PATH = Path("~/.config/deskawake/config.json").expanduser()
+from core.paths import xdg_config_home
+
 CONFIG_VERSION = 1
 DEFAULT_THEME = "auto"
 MARGIN = 24
@@ -18,8 +19,12 @@ Position = tuple[int, int]
 WorkArea = tuple[int, int, int, int]
 
 
+def config_path() -> Path:
+    return xdg_config_home() / "deskawake" / "config.json"
+
+
 def load_config() -> dict:
-    path = CONFIG_PATH
+    path = config_path()
     try:
         raw = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -52,7 +57,7 @@ def save_config(cfg: dict) -> None:
         theme = DEFAULT_THEME
 
     position = _coerce_position(cfg.get("position"))
-    _atomic_write(CONFIG_PATH, _config_document(theme, position))
+    _atomic_write(config_path(), _config_document(theme, position))
 
 
 def default_position(workareas: list[WorkArea]) -> Position:

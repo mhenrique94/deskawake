@@ -20,9 +20,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "data"
 README_FILES = ("README.md", "README.en.md")
 TEMPLATES = {
-    "org.local.DeskAwake.service",
-    "deskawake-daemon.desktop",
-    "deskawake-widget.desktop",
+    "br.com.manivasoftware.DeskAwake.service",
+    "br.com.manivasoftware.DeskAwake.desktop",
+    "br.com.manivasoftware.DeskAwake.metainfo.xml",
 }
 LEGAL_LINE = (
     "Marcelo Silva, MANIVA SOFTWARE E TECNOLOGIA LTDA - CNPJ 66.739.634/0001-79"
@@ -63,39 +63,55 @@ def test_data_contains_only_templates():
 
 
 def test_service_template_contract():
-    parser = _desktop(DATA / "org.local.DeskAwake.service")
+    parser = _desktop(DATA / "br.com.manivasoftware.DeskAwake.service")
 
     assert parser.sections() == ["D-BUS Service"]
     section = parser["D-BUS Service"]
-    assert section["Name"] == "org.local.DeskAwake"
+    assert section["Name"] == "br.com.manivasoftware.DeskAwake"
     assert section["Exec"] == "@EXEC@ daemon"
 
 
-def test_daemon_autostart_template_contract():
-    parser = _desktop(DATA / "deskawake-daemon.desktop")
-
-    assert parser.sections() == ["Desktop Entry"]
-    entry = parser["Desktop Entry"]
-    assert entry["Type"] == "Application"
-    assert entry["Name"] == "DeskAwake Daemon"
-    assert entry["Exec"] == "@EXEC@ daemon"
-    assert entry["Terminal"] == "false"
-    assert entry["NoDisplay"] == "true"
-    assert entry["X-GNOME-Autostart-enabled"] == "true"
-
-
-def test_widget_autostart_template_contract():
-    parser = _desktop(DATA / "deskawake-widget.desktop")
+def test_desktop_entry_contract():
+    parser = _desktop(DATA / "br.com.manivasoftware.DeskAwake.desktop")
 
     assert parser.sections() == ["Desktop Entry"]
     entry = parser["Desktop Entry"]
     assert entry["Type"] == "Application"
     assert entry["Name"] == "DeskAwake"
-    assert entry["Exec"] == "@EXEC@ ui"
+    assert entry["Name[pt_BR]"] == "DeskAwake"
+    assert entry["Exec"] == "deskawake-launch"
+    assert entry["Icon"] == "br.com.manivasoftware.DeskAwake"
+    assert entry["Categories"] == "Utility;"
     assert entry["Terminal"] == "false"
-    assert entry["NoDisplay"] == "true"
-    assert entry["OnlyShowIn"] == "MATE;"
-    assert entry["X-GNOME-Autostart-enabled"] == "true"
+    assert entry["Comment"].startswith("Keeps the screen")
+    assert entry["Comment[pt_BR]"].startswith("Mantém a tela")
+
+
+def test_metainfo_contract():
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(
+        DATA / "br.com.manivasoftware.DeskAwake.metainfo.xml"
+    ).getroot()
+    assert root.get("type") == "desktop-application"
+    assert root.findtext("id") == "br.com.manivasoftware.DeskAwake"
+    assert root.findtext("name") == "DeskAwake"
+    assert root.findtext("launchable") == (
+        "br.com.manivasoftware.DeskAwake.desktop"
+    )
+    assert root.findtext("project_license") == "MIT"
+    translated = [
+        element
+        for element in root
+        if element.get("{http://www.w3.org/XML/1998/namespace}lang") == "pt_BR"
+    ]
+    assert translated
+    screenshots = root.find("screenshots")
+    assert screenshots is not None
+    images = screenshots.findall("./screenshot/image")
+    assert images
+    for image in images:
+        assert image.text.startswith("https://")
 
 
 def test_templates_have_no_hardcoded_home():
@@ -103,21 +119,40 @@ def test_templates_have_no_hardcoded_home():
         assert "/home/" not in _text(f"data/{name}")
 
 
-def test_desktop_templates_validate():
+def test_desktop_entry_validates():
     tool = shutil.which("desktop-file-validate")
     if tool is None:
         pytest.skip("desktop-file-validate ausente")
 
     result = subprocess.run(
-        [
-            tool,
-            str(DATA / "deskawake-daemon.desktop"),
-            str(DATA / "deskawake-widget.desktop"),
-        ],
+        [tool, str(DATA / "br.com.manivasoftware.DeskAwake.desktop")],
         capture_output=True,
         text=True,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_app_icon_is_scalable_and_distinct():
+    import hashlib
+    import xml.etree.ElementTree as ET
+
+    icon = REPO_ROOT / "assets" / "br.com.manivasoftware.DeskAwake.svg"
+    assert icon.is_file()
+    root = ET.parse(icon).getroot()
+    assert root.get("viewBox") == "0 0 256 256"
+    symbol = REPO_ROOT / "assets" / "deskawake.svg"
+    assert hashlib.sha256(icon.read_bytes()).digest() != hashlib.sha256(
+        symbol.read_bytes()
+    ).digest()
+
+
+def test_screenshots_readme_documents_names():
+    text = _text("assets/screenshots/README.md")
+
+    assert "mate-widget.png" in text
+    assert "plasma-plasmoid.png" in text
+    assert "Plasma" in text
+    assert "MATE" in text
 
 
 # --- install.sh: contrato estático -------------------------------------------
@@ -176,13 +211,16 @@ def test_install_script_renders_templates():
     source = _script("install.sh")
     for token in (
         "@EXEC@",
-        "org.local.DeskAwake.service",
-        "deskawake-daemon.desktop",
-        "deskawake-widget.desktop",
-        "OnlyShowIn",
+        "br.com.manivasoftware.DeskAwake.service",
+        "br.com.manivasoftware.DeskAwake.desktop",
+        "deskawake-launch",
+        "metainfo",
+        "msgfmt",
         "sed",
     ):
         assert token in source
+
+    assert re.search(r"^AUTOSTART_DIR=", source, re.MULTILINE) is None
 
 
 def test_install_script_exact_messages():
@@ -237,16 +275,16 @@ def test_uninstall_script_contract():
         "--help",
         "Quit",
         "GetConnectionUnixProcessID",
-        "org.local.DeskAwake.Ui",
+        "br.com.manivasoftware.DeskAwake.Ui",
         "-t Plasma/Applet",
         "-r",
+        "br.com.manivasoftware.deskawake",
         "org.local.deskawake",
+        "br.com.manivasoftware.DeskAwake.service",
+        "deskawake-launch",
+        "XDG_STATE_HOME",
     ):
         assert token in source
-    assert (
-        "$HOME/.local/state/deskawake" in source
-        or "~/.local/state/deskawake" in source
-    )
 
 
 def test_uninstall_script_never_uses_pkill():
@@ -394,7 +432,7 @@ def test_readmes_credits_and_version(name):
     for token in (
         "Marcelo Silva",
         "Maniva Software",
-        "0.1.0",
+        "0.2.0",
         "MIT",
         "https://manivasoftware.com.br",
         LEGAL_LINE,
