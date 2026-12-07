@@ -150,7 +150,24 @@ capture_action() {
 }
 
 systemd_has_deskawake() {
-    systemd-inhibit --list 2>/dev/null | grep -qi 'DeskAwake'
+    local output
+
+    output="$(systemd-inhibit --list 2>/dev/null)" || return 1
+    grep -qi 'DeskAwake' <<<"$output" || return 1
+}
+
+check_systemd_on() {
+    local attempt
+
+    for ((attempt = 0; attempt < SYSTEMD_POLL_SECONDS * 10; attempt++)); do
+        if systemd_has_deskawake; then
+            check_ok "systemd-inhibit contém DeskAwake"
+            return
+        fi
+        sleep 0.1
+    done
+
+    check_fail "systemd-inhibit contém DeskAwake"
 }
 
 mate_get_inhibitors() {
@@ -319,11 +336,7 @@ else
     check_fail "daemon respondeu on"
 fi
 
-if systemd_has_deskawake; then
-    check_ok "systemd-inhibit contém DeskAwake"
-else
-    check_fail "systemd-inhibit contém DeskAwake"
-fi
+check_systemd_on
 
 capture_action status
 if [[ "$LAST_RC" -eq 0 && "$LAST_OUTPUT" == "on" ]]; then
