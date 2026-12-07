@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeskAwake 0.2.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 02:26-0300\n"
+"POT-Creation-Date: 2026-12-07 20:09-0300\n"
 "PO-Revision-Date: 2026-11-29 02:00-0300\n"
 "Last-Translator: Marcelo Silva <contato@manivasoftware.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -117,12 +117,59 @@ msgstr ""
 "suportada."
 
 #: core/launcher.py
-msgid "DeskAwake is running"
-msgstr "O DeskAwake está em execução"
+msgid "Open the widget gallery"
+msgstr "Abra a galeria de widgets"
 
 #: core/launcher.py
-msgid "Install the DeskAwake applet from the KDE Store to control it."
-msgstr "Instale o Plasmoid do DeskAwake pela KDE Store para controlá-lo."
+msgid "Open Add Widgets and search for DeskAwake."
+msgstr "Abra Adicionar widgets e procure DeskAwake."
+
+#: core/launcher.py
+msgid "Open DeskAwake instructions"
+msgstr "Abra as instruções do DeskAwake"
+
+#: core/launcher.py
+#, python-format
+msgid "Open this link in your browser: %s"
+msgstr "Abra este link no navegador: %s"
+
+#: core/onboarding.py
+msgid "Add DeskAwake to your panel"
+msgstr "Adicione o DeskAwake ao painel"
+
+#: core/onboarding.py
+msgid ""
+"The daemon and the applet are already installed. Open the widget gallery and "
+"add DeskAwake to control the screen awake state."
+msgstr ""
+"O daemon e o applet já estão instalados. Abra a galeria de widgets e "
+"adicione o DeskAwake para controlar a tela acordada."
+
+#: core/onboarding.py
+msgid "Open gallery"
+msgstr "Abrir galeria"
+
+#: core/onboarding.py ui_gtk/widget.py
+msgid "Not now"
+msgstr "Agora não"
+
+#: core/onboarding.py
+msgid "DeskAwake is running"
+msgstr "O DeskAwake está rodando"
+
+#: core/onboarding.py
+msgid ""
+"The daemon is already active. To control it from Plasma, install the "
+"DeskAwake applet from the KDE Store and add it to your panel. The applet "
+"also lets you enable start at login."
+msgstr ""
+"O daemon já está ativo. Para controlar pelo Plasma, instale o applet "
+"DeskAwake na KDE Store e adicione-o ao painel. O applet também permite "
+"ativar o início automático."
+
+#: core/onboarding.py
+msgid "How to install the applet"
+msgstr "Como instalar o applet"
 
 #: core/state.py
 msgid "failed to recover the screen inhibition"
@@ -136,14 +183,6 @@ msgstr "falha ao ativar o DeskAwake"
 msgid "the screen inhibition was not confirmed"
 msgstr "a inibição de tela não foi confirmada"
 
-#: core/inhibitors.py
-msgid "portal is not available"
-msgstr "o portal não está disponível"
-
-#: core/inhibitors.py
-msgid "logind is not available"
-msgstr "o logind não está disponível"
-
 #: core/autostart.py
 msgid "could not write the autostart file"
 msgstr "não foi possível gravar o arquivo de autostart"
@@ -151,6 +190,10 @@ msgstr "não foi possível gravar o arquivo de autostart"
 #: core/autostart.py
 msgid "could not remove the autostart file"
 msgstr "não foi possível remover o arquivo de autostart"
+
+#: core/inhibitors.py
+msgid "portal is not available"
+msgstr "o portal não está disponível"
 
 #: core/inhibitors.py
 msgid "the desktop ended the inhibition"
@@ -168,6 +211,10 @@ msgstr "o systemd-inhibit encerrou"
 #, python-format
 msgid "systemd-inhibit exited with code %s before inhibiting"
 msgstr "o systemd-inhibit encerrou com código %s antes de inibir"
+
+#: core/inhibitors.py
+msgid "logind is not available"
+msgstr "o logind não está disponível"
 
 #: core/inhibitors.py
 msgid "no Flatpak inhibitor backend available"
@@ -200,6 +247,22 @@ msgstr ""
 #: ui_gtk/widget.py
 msgid "GitHub repository"
 msgstr "Repositório no GitHub"
+
+#: ui_gtk/widget.py
+msgid "Start DeskAwake with the system?"
+msgstr "Iniciar o DeskAwake com o sistema?"
+
+#: ui_gtk/widget.py
+msgid ""
+"This opens the DeskAwake widget when you log in. DeskAwake stays off until "
+"you turn it on. You can change this later in the menu."
+msgstr ""
+"Isso abre o widget do DeskAwake ao entrar na sessão. O DeskAwake continua "
+"desligado até você ativar. Você pode mudar isso depois no menu."
+
+#: ui_gtk/widget.py
+msgid "Yes, start"
+msgstr "Sim, iniciar"
 
 #: ui_gtk/widget.py
 msgid "Turn on"

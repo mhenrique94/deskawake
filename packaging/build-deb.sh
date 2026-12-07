@@ -251,6 +251,7 @@ for path in \
     "usr/lib/deskawake/bin/deskawake-launch" \
     "usr/lib/deskawake/core/__init__.py" \
     "usr/lib/deskawake/core/identity.py" \
+    "usr/lib/deskawake/core/onboarding.py" \
     "usr/lib/deskawake/ui_gtk/widget.py" \
     "usr/lib/deskawake/assets/$APP_ID.svg" \
     "usr/share/dbus-1/services/$APP_ID.service" \
@@ -262,6 +263,7 @@ for path in \
     "usr/share/plasma/plasmoids/$PLASMOID_ID/preview.png" \
     "usr/share/plasma/plasmoids/$PLASMOID_ID/LICENSE" \
     "usr/share/plasma/plasmoids/$PLASMOID_ID/contents/ui/main.qml" \
+    "usr/share/plasma/plasmoids/$PLASMOID_ID/contents/config/main.xml" \
     "usr/share/plasma/plasmoids/$PLASMOID_ID/contents/locale/pt_BR/LC_MESSAGES/$PLASMOID_DOMAIN.mo" \
     "usr/share/doc/$PKG_NAME/copyright" \
     "usr/share/doc/$PKG_NAME/changelog.Debian.gz"; do

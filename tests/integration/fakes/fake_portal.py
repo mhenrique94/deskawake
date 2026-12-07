@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Portal falso com org.freedesktop.portal.Inhibit para testes de integração."""
+"""Portal falso dos testes: Inhibit, Notification e OpenURI."""
 
 from __future__ import annotations
 
@@ -12,30 +12,40 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
-from fake_common import JsonlLog
+from fake_common import JsonlLog, plain
 
 PORTAL_NAME = "org.freedesktop.portal.Desktop"
 PORTAL_PATH = "/org/freedesktop/portal/desktop"
 INHIBIT_IFACE = "org.freedesktop.portal.Inhibit"
 REQUEST_IFACE = "org.freedesktop.portal.Request"
+NOTIFICATION_IFACE = "org.freedesktop.portal.Notification"
+OPEN_URI_IFACE = "org.freedesktop.portal.OpenURI"
+TEST_IFACE = "org.deskawake.Test"
 
 
 class PortalObject(dbus.service.Object):
-    def __init__(self, bus, log):
+    def __init__(self, bus, log, *, fail_openuri=False):
         super().__init__(bus, PORTAL_PATH)
         self.bus = bus
         self.log = log
+        self.fail_openuri = bool(fail_openuri)
         self._next = 1
         self._requests = {}
+
+    def _request_handle(self, kind: str = "") -> dbus.ObjectPath:
+        suffix = f"/{kind}" if kind else ""
+        handle = dbus.ObjectPath(
+            f"/org/freedesktop/portal/desktop/request/deskawake"
+            f"{suffix}/{self._next}"
+        )
+        self._next += 1
+        return handle
 
     @dbus.service.method(
         INHIBIT_IFACE, in_signature="sua{sv}", out_signature="o"
     )
     def Inhibit(self, window, flags, options):
-        handle = dbus.ObjectPath(
-            f"/org/freedesktop/portal/desktop/request/deskawake/{self._next}"
-        )
-        self._next += 1
+        handle = self._request_handle()
         details = {
             "window": str(window),
             "flags": int(flags),
@@ -52,13 +62,72 @@ class PortalObject(dbus.service.Object):
         )
         return handle
 
-    @dbus.service.method(
-        "org.deskawake.Test", in_signature="su", out_signature=""
-    )
+    @dbus.service.method(TEST_IFACE, in_signature="su", out_signature="")
     def TestRespond(self, handle, code):
         request = self._requests[dbus.ObjectPath(str(handle))]
         request["object"].Response(dbus.UInt32(int(code)), {})
         self.log.write(event="response", handle=str(handle), code=int(code))
+
+    @dbus.service.method(
+        NOTIFICATION_IFACE, in_signature="sa{sv}", out_signature=""
+    )
+    def AddNotification(self, notification_id, notification):
+        details = plain(notification)
+        self.log.write(
+            event="add_notification",
+            id=str(notification_id),
+            title=details.get("title", ""),
+            body=details.get("body", ""),
+            default_action=details.get("default-action", ""),
+            buttons=details.get("buttons", []),
+        )
+
+    @dbus.service.method(
+        NOTIFICATION_IFACE, in_signature="s", out_signature=""
+    )
+    def RemoveNotification(self, notification_id):
+        self.log.write(event="remove_notification", id=str(notification_id))
+
+    @dbus.service.signal(NOTIFICATION_IFACE, signature="ssav")
+    def ActionInvoked(self, notification_id, action, parameter):
+        return None
+
+    @dbus.service.method(
+        OPEN_URI_IFACE, in_signature="ssa{sv}", out_signature="o"
+    )
+    def OpenURI(self, parent_window, uri, options):
+        self.log.write(
+            event="open_uri",
+            parent_window=str(parent_window),
+            uri=str(uri),
+            options=plain(options),
+            failed=self.fail_openuri,
+        )
+        if self.fail_openuri:
+            raise dbus.DBusException(
+                "OpenURI is disabled in this test",
+                name="org.freedesktop.portal.Error.Failed",
+            )
+        handle = self._request_handle("openuri")
+        return handle
+
+    @dbus.service.method(TEST_IFACE, in_signature="ss", out_signature="")
+    def TestEmitAction(self, notification_id, action):
+        self.log.write(
+            event="emit_action",
+            id=str(notification_id),
+            action=str(action),
+        )
+        self.ActionInvoked(
+            str(notification_id),
+            str(action),
+            dbus.Array([], signature="v"),
+        )
+
+    @dbus.service.method(TEST_IFACE, in_signature="b", out_signature="")
+    def TestSetOpenUriFailure(self, fail):
+        self.fail_openuri = bool(fail)
+        self.log.write(event="set_openuri_failure", fail=self.fail_openuri)
 
 
 class RequestObject(dbus.service.Object):

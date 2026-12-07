@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeskAwake 0.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/mhenrique94/deskawake/issues\n"
-"POT-Creation-Date: 2026-11-29 02:00-0300\n"
-"PO-Revision-Date: 2026-11-29 02:00-0300\n"
+"POT-Creation-Date: 2026-12-07 20:10-0300\n"
+"PO-Revision-Date: 2026-12-07 20:10-0300\n"
 "Last-Translator: Marcelo Silva <contato@manivasoftware.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
 "Language: pt_BR\n"
@@ -41,9 +41,44 @@ msgid "Start with the system"
 msgstr "Iniciar com o sistema"
 
 #: plasmoid/contents/ui/main.qml
+msgid "DeskAwake needs one more piece"
+msgstr "O DeskAwake precisa de uma peça a mais"
+
+#: plasmoid/contents/ui/main.qml
 msgid ""
-"The DeskAwake daemon is not running. Install the DeskAwake package and try "
-"again."
+"This applet is only the control. The DeskAwake daemon is what keeps the "
+"screen awake. Install the daemon from Flathub or from your distribution "
+"package; it will then be recognized automatically."
 msgstr ""
-"O daemon do DeskAwake não está em execução. Instale o pacote DeskAwake e "
-"tente novamente."
+"Este applet é só o controle. Quem mantém a tela acordada é o daemon do "
+"DeskAwake. Instale o daemon pelo Flathub ou pelo pacote da sua distribuição; "
+"depois ele é reconhecido automaticamente."
+
+#: plasmoid/contents/ui/main.qml
+msgid "Open instructions"
+msgstr "Abrir instruções"
+
+#: plasmoid/contents/ui/main.qml
+msgid "Not now"
+msgstr "Agora não"
+
+#: plasmoid/contents/ui/main.qml
+msgid "Could not open the browser automatically. Copy this address:"
+msgstr ""
+"Não foi possível abrir o navegador automaticamente. Copie este endereço:"
+
+#: plasmoid/contents/ui/main.qml
+msgid "Start DeskAwake with the system?"
+msgstr "Iniciar o DeskAwake com o sistema?"
+
+#: plasmoid/contents/ui/main.qml
+msgid ""
+"This starts only the daemon when you log in. DeskAwake stays off until you "
+"turn it on. You can change this later in the menu."
+msgstr ""
+"Isso inicia apenas o daemon ao entrar na sessão. O DeskAwake continua "
+"desligado até você ativar. Você pode mudar isso depois no menu."
+
+#: plasmoid/contents/ui/main.qml
+msgid "Yes, start"
+msgstr "Sim, iniciar"

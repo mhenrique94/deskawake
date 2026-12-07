@@ -204,6 +204,16 @@ def test_build_artifacts_names():
     assert "SHA256SUMS" in source
 
 
+def test_build_deb_checks_onboarding_artifacts():
+    source = _text(PACKAGING / "build-deb.sh")
+
+    assert "usr/lib/deskawake/core/onboarding.py" in source
+    assert (
+        "usr/share/plasma/plasmoids/$PLASMOID_ID/contents/config/main.xml"
+        in source
+    )
+
+
 # --- Smoke test em container --------------------------------------------------
 
 
@@ -411,11 +421,20 @@ def test_build_plasmoid_script_contract():
         "kpackagetool6",
         "metadata.json",
         "contents/ui/main.qml",
+        "contents/config/main.xml",
         "LICENSE",
         "br.com.manivasoftware.deskawake",
         "plasma_applet_${PLASMOID_ID}",
     ):
         assert token in source, token
+
+
+def test_build_plasmoid_checks_config_artifact():
+    source = _text(PACKAGING / "build-plasmoid.sh")
+
+    artifact_loop = re.search(r"for path in \\\n(.*?); do", source, re.S)
+    assert artifact_loop, "loop de validação de artefatos ausente"
+    assert "contents/config/main.xml" in artifact_loop.group(1)
 
 
 def test_build_all_script_contract():

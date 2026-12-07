@@ -12,11 +12,12 @@ if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
 
 
-def _plain(value):
+def plain(value):
+    """Converte tipos D-Bus em tipos JSON-serializáveis."""
     if isinstance(value, dict):
-        return {str(key): _plain(item) for key, item in value.items()}
+        return {str(key): plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
-        return [_plain(item) for item in value]
+        return [plain(item) for item in value]
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     return str(value)
@@ -29,7 +30,7 @@ class JsonlLog:
     def write(self, **entry):
         if self._file is None:
             return
-        self._file.write(json.dumps(_plain(entry), ensure_ascii=False) + "\n")
+        self._file.write(json.dumps(plain(entry), ensure_ascii=False) + "\n")
         self._file.flush()
 
     def close(self):
