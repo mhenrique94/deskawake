@@ -220,7 +220,7 @@ def test_install_script_renders_templates():
     ):
         assert token in source
 
-    assert "AUTOSTART_DIR" not in source
+    assert re.search(r"^AUTOSTART_DIR=", source, re.MULTILINE) is None
 
 
 def test_install_script_exact_messages():

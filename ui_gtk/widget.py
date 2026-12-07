@@ -586,15 +586,9 @@ class DeskAwakeWidget:
         return proxy.get_dbus_method(name, INTERFACE)
 
     def _sync_initial_state(self) -> None:
-        if not self._has_owner():
-            self._apply_state("off")
-            return
         self._request_state()
 
     def _request_state(self) -> None:
-        if not self._has_owner():
-            self._apply_state("off")
-            return
         generation = self.call_generation
         try:
             method = self._proxy_method("GetState")

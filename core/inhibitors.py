@@ -176,7 +176,7 @@ class PortalInhibit:
 
     def acquire(self) -> None:
         if not self._has_owner():
-            raise InhibitError("portal is not available")
+            raise InhibitError(_("portal is not available"))
         self._handle = self._call(
             PORTAL_NAME,
             PORTAL_PATH,
@@ -443,7 +443,7 @@ class Login1Inhibit:
 
     def acquire(self) -> None:
         if not self._has_owner():
-            raise InhibitError("logind is not available")
+            raise InhibitError(_("logind is not available"))
         result = self._call(
             "Inhibit", "idle", self.who, self.reason, "block"
         )

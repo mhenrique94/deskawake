@@ -136,6 +136,14 @@ msgstr "falha ao ativar o DeskAwake"
 msgid "the screen inhibition was not confirmed"
 msgstr "a inibição de tela não foi confirmada"
 
+#: core/inhibitors.py
+msgid "portal is not available"
+msgstr "o portal não está disponível"
+
+#: core/inhibitors.py
+msgid "logind is not available"
+msgstr "o logind não está disponível"
+
 #: core/autostart.py
 msgid "could not write the autostart file"
 msgstr "não foi possível gravar o arquivo de autostart"

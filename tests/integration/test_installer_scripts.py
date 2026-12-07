@@ -539,6 +539,45 @@ def test_install_only_mate_is_idempotent(sandbox: Sandbox):
     assert leftovers == []
 
 
+def test_install_removes_legacy_autostart_and_keeps_new(sandbox: Sandbox):
+    autostart = sandbox.autostart
+    autostart.mkdir(parents=True)
+    legacy_daemon = autostart / "deskawake-daemon.desktop"
+    legacy_widget = autostart / "deskawake-widget.desktop"
+    legacy_daemon.write_text(
+        f"[Desktop Entry]\nExec={sandbox.share}/bin/deskawake daemon\n",
+        encoding="utf-8",
+    )
+    legacy_widget.write_text(
+        f"[Desktop Entry]\nExec={sandbox.share}/bin/deskawake ui\n",
+        encoding="utf-8",
+    )
+
+    result = sandbox.run("install.sh", "--only-mate")
+
+    assert result.returncode == 0, result.stderr
+    assert not legacy_daemon.exists()
+    assert not legacy_widget.exists()
+
+    new_daemon = autostart / "deskawake-daemon.desktop"
+    new_widget = autostart / "deskawake-widget.desktop"
+    new_daemon.write_text(
+        f"[Desktop Entry]\nExec={sandbox.share}/bin/deskawake-launch "
+        "--daemon-only\n",
+        encoding="utf-8",
+    )
+    new_widget.write_text(
+        f"[Desktop Entry]\nExec={sandbox.share}/bin/deskawake-launch\n",
+        encoding="utf-8",
+    )
+
+    second = sandbox.run("install.sh", "--only-mate")
+
+    assert second.returncode == 0, second.stderr
+    assert new_daemon.exists()
+    assert new_widget.exists()
+
+
 def test_install_does_not_stop_daemon(sandbox: Sandbox):
     result = sandbox.run("install.sh", "--only-mate")
 

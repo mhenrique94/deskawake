@@ -122,6 +122,14 @@ msgstr ""
 msgid "the screen inhibition was not confirmed"
 msgstr ""
 
+#: core/inhibitors.py
+msgid "portal is not available"
+msgstr ""
+
+#: core/inhibitors.py
+msgid "logind is not available"
+msgstr ""
+
 #: core/autostart.py
 msgid "could not write the autostart file"
 msgstr ""

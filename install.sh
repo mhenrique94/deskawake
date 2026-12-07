@@ -13,6 +13,7 @@ ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
 PLASMOID_ID="br.com.manivasoftware.deskawake"
 PLASMOID_DIR="$DATA_HOME/plasma/plasmoids/$PLASMOID_ID"
 LEGACY_PLASMOID_DIR="$DATA_HOME/plasma/plasmoids/org.local.deskawake"
+LEGACY_AUTOSTART_DIR="$HOME/.config/autostart"
 KPKG_TOOL=${KPKG_TOOL:-kpackagetool6}
 
 TARGET=""
@@ -413,6 +414,19 @@ cleanup_legacy() {
     # Remove apenas os caminhos da instalação per-user anterior.
     rm -f -- "$SERVICE_DIR/org.local.DeskAwake.service"
     rm -rf -- "$LEGACY_PLASMOID_DIR"
+
+    # A 0.1.0 criava autostart incondicional; a 0.2.0 é opt-in. Remove só as
+    # entradas antigas (Exec aponta para bin/deskawake), preservando as novas
+    # (bin/deskawake-launch) que o usuário tenha ativado pelos toggles.
+    local entry
+    for entry in \
+        "$LEGACY_AUTOSTART_DIR/deskawake-daemon.desktop" \
+        "$LEGACY_AUTOSTART_DIR/deskawake-widget.desktop"; do
+        [[ -f "$entry" ]] || continue
+        if grep -Eq '^Exec=.*/bin/deskawake"?([[:space:]]|$)' "$entry"; then
+            rm -f -- "$entry"
+        fi
+    done
 }
 
 if ((INSTALL_DEPS)); then
