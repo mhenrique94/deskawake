@@ -5,6 +5,7 @@ import logging.handlers
 import os
 import signal
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import dbus
@@ -36,12 +37,12 @@ from core.inhibitors import (
     ScreenSaverInhibit,
     SystemdInhibit,
 )
-from core.paths import xdg_state_home
+from core.paths import app_state_dir
 from core.state import StateMachine
 
 
 def _default_log_path() -> Path:
-    return xdg_state_home() / "deskawake" / "daemon.log"
+    return app_state_dir() / "daemon.log"
 
 
 LOG_MAX_BYTES = 256 * 1024
@@ -199,6 +200,7 @@ def main(
     debounce: float = DEBOUNCE,
     confirm_delay: float = CONFIRM_DELAY,
     log_path: str | Path | None = None,
+    on_ready: Callable[["dbus.Connection"], None] | None = None,
 ) -> int:
     _setup_logging(_default_log_path() if log_path is None else log_path)
     logger.info("DeskAwake daemon started (pid=%s, home=%s)", os.getpid(), Path.home())
@@ -373,6 +375,12 @@ def main(
         )
     except Exception as exc:
         logger.warning("failed to detect the environment: %s", exc)
+
+    if on_ready is not None:
+        try:
+            on_ready(bus)
+        except Exception as exc:
+            logger.warning("onboarding callback failed: %s", exc)
 
     try:
         loop.run()
