@@ -199,6 +199,24 @@ def test_main_mate_native_runs_ui(monkeypatch):
     assert calls == ["ui"]
 
 
+def test_main_initializes_dbus_main_loop_before_environment(monkeypatch):
+    order = []
+    monkeypatch.setattr(
+        launcher, "DBusGMainLoop", lambda **kwargs: order.append("mainloop")
+    )
+    monkeypatch.setattr(
+        launcher,
+        "detect_environment",
+        lambda: order.append("environment")
+        or _environment(desktop="MATE", session_type="x11"),
+    )
+    monkeypatch.setattr(launcher, "is_flatpak", lambda: False)
+    monkeypatch.setattr(launcher, "_run_cli", lambda command: 0)
+
+    assert launcher.main([]) == 0
+    assert order == ["mainloop", "environment"]
+
+
 def test_main_mate_flatpak_spawns_and_terminates_child(monkeypatch):
     _patch_environment(
         monkeypatch, _environment(desktop="MATE", session_type="x11"), True

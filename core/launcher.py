@@ -9,6 +9,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from dbus.mainloop.glib import DBusGMainLoop
+
 from core.environment import Environment, detect_environment, is_flatpak, is_wayland
 from core.i18n import _
 
@@ -113,6 +115,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
+    # detect_environment() cria a conexão D-Bus compartilhada; ela precisa do
+    # main loop GLib desde já para que o widget possa fazer chamadas async.
+    DBusGMainLoop(set_as_default=True)
     result = plan(
         detect_environment(),
         flatpak=is_flatpak(),
