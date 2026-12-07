@@ -219,8 +219,48 @@ def test_stop_is_idempotent_when_dead(fake_process, fake_popen, monkeypatch):
     inhibitor.stop()
     inhibitor.stop()
 
-    assert kills == []
+    assert kills == [(4321, signal.SIGTERM)]
     assert process.waits == [2]
+
+
+def test_stop_logs_stderr_when_child_dies_after_start(
+    fake_process, fake_popen, caplog
+):
+    process = fake_process(
+        pid=4321,
+        poll_return=None,
+        communicate_result=(b"", b"logind morreu"),
+    )
+    fake_popen(process)
+    inhibitor = SystemdInhibit(confirm_delay=0)
+    inhibitor.start()
+    process.set_poll(1)
+
+    with caplog.at_level(logging.ERROR, logger="core.inhibitors"):
+        inhibitor.stop()
+
+    assert "logind morreu" in caplog.text
+
+
+def test_stop_kills_leftover_group_when_child_dies_after_start(
+    fake_process, fake_popen, monkeypatch
+):
+    process = fake_process(
+        pid=4321, poll_return=None, communicate_result=(b"", b"")
+    )
+    fake_popen(process)
+    inhibitor = SystemdInhibit(confirm_delay=0)
+    inhibitor.start()
+    process.set_poll(0)
+
+    kills = []
+    monkeypatch.setattr(
+        core.inhibitors.os, "killpg", lambda pid, sig: kills.append((pid, sig))
+    )
+
+    inhibitor.stop()
+
+    assert kills == [(4321, signal.SIGTERM)]
 
 
 # --- ScreenSaverInhibit.acquire ----------------------------------------------

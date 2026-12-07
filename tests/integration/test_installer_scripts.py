@@ -428,6 +428,35 @@ def test_verify_reports_failure_when_off_query_fails(sandbox: Sandbox):
     assert "[ok] GetInhibitors liberou deskawake" not in result.stdout
 
 
+def test_verify_retries_systemd_inhibit_until_registered(sandbox: Sandbox):
+    _install_verify_fakes(sandbox)
+    state = sandbox.root / "verify-state"
+    counter = sandbox.root / "systemd-inhibit-count"
+    _write_executable(
+        sandbox.bin / "systemd-inhibit",
+        f"""\
+        #!/bin/sh
+        if [ "$1" = "--list" ]; then
+            count=$(cat "{counter}" 2>/dev/null || printf 0)
+            count=$((count + 1))
+            printf '%s' "$count" >"{counter}"
+            if [ "$count" -le 2 ]; then
+                exit 0
+            fi
+            if [ "$(cat "{state}" 2>/dev/null)" = "on" ]; then
+                printf '%s\\n' 'DeskAwake ... DeskAwake active ... block'
+            fi
+        fi
+        exit 0
+        """,
+    )
+
+    result = sandbox.run("verify.sh")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "[ok] systemd-inhibit contém DeskAwake" in result.stdout
+
+
 # --- install.sh ---------------------------------------------------------------
 
 

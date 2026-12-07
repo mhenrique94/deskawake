@@ -115,6 +115,27 @@ def test_local_disconnected_exits_zero_without_uninhibit(
         bus_proc.wait(timeout=5)
 
 
+def test_dead_systemd_inhibit_child_is_restarted(
+    daemon_factory, fake_screensaver_factory, helpers
+):
+    fake_screensaver_factory("--fdo")
+    daemon = daemon_factory(confirm_delay=0, verify_delay=30, debounce=30)
+    assert daemon.set_active(True) == "on"
+    child = helpers.child_pids(daemon.pid)[0]
+
+    os.kill(child, signal.SIGKILL)
+
+    def replacement():
+        pids = [pid for pid in helpers.child_pids(daemon.pid) if pid != child]
+        return pids[0] if pids else None
+
+    new_child = wait_until(replacement, timeout=8)
+
+    assert new_child != child
+    assert wait_until(lambda: new_child in helpers.inhibit_pids(), timeout=5)
+    assert daemon.state() == "on"
+
+
 def test_pdeathsig_no_orphan(
     daemon_factory, fake_screensaver_factory, helpers
 ):

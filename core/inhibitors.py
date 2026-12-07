@@ -350,13 +350,26 @@ class SystemdInhibit:
                     except subprocess.TimeoutExpired:
                         pass
             else:
+                self._log_dead_stderr(proc)
                 try:
                     proc.wait(timeout=2)
                 except (subprocess.TimeoutExpired, ChildProcessError):
                     pass
+                # O filho `sleep` pode ter sobrevivido ao systemd-inhibit.
+                self._killpg(proc.pid, signal.SIGTERM)
         finally:
             self._close_pipe(proc)
             self._proc = None
+
+    @staticmethod
+    def _log_dead_stderr(proc) -> None:
+        try:
+            _, stderr = proc.communicate(timeout=1)
+        except (subprocess.TimeoutExpired, OSError, ValueError):
+            return
+        detail = stderr.decode(errors="replace").strip() if stderr else ""
+        if detail:
+            logger.error("systemd-inhibit exited: %s", detail)
 
     @staticmethod
     def _killpg(pid: int, sig: int) -> None:
