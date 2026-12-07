@@ -50,7 +50,7 @@ jobs:
             echo
             echo "- \`.deb\` (MATE/X11 e KDE Plasma): \`sudo apt install ./deskawake_${VERSION}_all.deb\`"
             echo "- KDE Store (Plasmoid): anexo \`br.com.manivasoftware.deskawake-${VERSION}.tar.gz\`"
-            echo "- Flatpak: em revisão no Flathub (https://flathub.org); acompanhe o status no PR de submissão"
+            echo "- Flatpak: ainda não publicado no Flathub (https://flathub.org); o manifesto será submetido pelo mantenedor. Até lá, use o \`.deb\` ou o \`install.sh\`"
             echo
             echo "Verificação: \`sha256sum -c SHA256SUMS\`"
           } > "$RUNNER_TEMP/release-notes.md"

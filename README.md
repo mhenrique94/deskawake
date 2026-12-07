@@ -63,7 +63,7 @@ flatpak run br.com.manivasoftware.DeskAwake
 - Autostart: `~/.config/autostart/deskawake-*.desktop` (no host, via permissão estreita)
 - Sem GTK em Wayland não-KDE: o launcher informa que a UI exige X11.
 
-O status da submissão ao Flathub é publicado nas notas do release; até a aprovação, use o `.deb` ou `install.sh`.
+O status da submissão ao Flathub, quando houver, será publicado nas notas do release; por enquanto, use o `.deb` ou `install.sh`.
 
 ### Por usuário (sem `sudo`)
 
