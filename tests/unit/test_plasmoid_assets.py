@@ -307,6 +307,16 @@ def test_main_qml_menu_contract():
     assert 'i18n("Theme")' not in source
 
 
+def test_main_qml_opens_dialog_windows_with_show():
+    source = _qml()
+
+    # Window não expõe open(); usar open() falha em runtime e o diálogo
+    # nunca aparece. Regressão encontrada na matriz manual do Plasma 6.
+    for dialog in ("installDialog", "autostartDialog"):
+        assert f"{dialog}.open()" not in source
+        assert f"{dialog}.show()" in source
+
+
 def test_main_qml_has_no_static_toggle_label():
     source = _qml()
 
@@ -814,7 +824,8 @@ def test_main_qml_autostart_prompt_guards():
     ):
         assert token in body, token
     assert "root.autostartPromptShownInSession = true" in body
-    assert "autostartDialog.open()" in body
+    assert "autostartDialog.show()" in body
+    assert "autostartDialog.requestActivate()" in body
 
 
 def test_main_qml_autostart_accept_keeps_dialog_on_error():
