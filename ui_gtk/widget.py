@@ -17,6 +17,7 @@ from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
 from core import autostart
+from core import onboarding
 from core.i18n import _
 from core.config import (
     PILL_HEIGHT,
@@ -76,6 +77,14 @@ ABOUT_LOGO_SIZE = 64
 SUBSCRIBE_RETRY_SECONDS = 2
 SUBSCRIBE_RETRY_LIMIT = 5
 
+AUTOSTART_PROMPT_TITLE = _("Start DeskAwake with the system?")
+AUTOSTART_PROMPT_BODY = _(
+    "This opens the DeskAwake widget when you log in. DeskAwake stays off "
+    "until you turn it on. You can change this later in the menu."
+)
+AUTOSTART_PROMPT_YES = _("Yes, start")
+AUTOSTART_PROMPT_NOT_NOW = _("Not now")
+
 
 class DeskAwakeWidget:
     def __init__(self) -> None:
@@ -102,6 +111,8 @@ class DeskAwakeWidget:
         self._subscribe_source = 0
         self._pointer_cursor = None
         self._quitting = False
+        self._autostart_dialog = None
+        self._autostart_prompt_shown_in_session = False
         self.provider = None
         self._symbol_svg = self._read_asset("deskawake.svg")
         self._spinner_svg = self._read_asset("spinner.svg")
@@ -611,6 +622,7 @@ class DeskAwakeWidget:
         if text not in PUBLIC_STATES:
             return
         self._apply_state(text)
+        self._maybe_prompt_autostart()
         if text == "error":
             self._request_last_error()
 
@@ -709,6 +721,7 @@ class DeskAwakeWidget:
             self._request_state()
         else:
             self.last_error = ""
+            self._close_autostart_dialog()
             self._apply_state("off")
             if self._quitting:
                 self._close()
@@ -918,6 +931,8 @@ class DeskAwakeWidget:
             finally:
                 self._updating_menu = False
             self._show_autostart_error(str(exc))
+            return
+        onboarding.mark_prompted(onboarding.PROMPT_KEY_WIDGET_AUTOSTART)
 
     def _autostart_enabled(self) -> bool:
         return autostart.get_widget_autostart()
@@ -936,6 +951,73 @@ class DeskAwakeWidget:
         dialog.format_secondary_text(detail)
         dialog.run()
         dialog.destroy()
+
+    def _desktop(self) -> str:
+        return os.environ.get("XDG_CURRENT_DESKTOP", "")
+
+    def _maybe_prompt_autostart(self) -> None:
+        if (
+            self._autostart_prompt_shown_in_session
+            or self._autostart_dialog is not None
+            or self._quitting
+        ):
+            return
+        try:
+            autostart_enabled = self._autostart_enabled()
+        except (autostart.AutostartError, OSError):
+            return
+        if autostart_enabled:
+            self._autostart_prompt_shown_in_session = True
+            onboarding.mark_prompted(onboarding.PROMPT_KEY_WIDGET_AUTOSTART)
+            return
+        if not onboarding.should_prompt_autostart(
+            desktop=self._desktop(),
+            daemon_present=True,
+            autostart_enabled=False,
+            already_prompted=onboarding.is_prompted(
+                onboarding.PROMPT_KEY_WIDGET_AUTOSTART
+            ),
+        ):
+            return
+        self._autostart_prompt_shown_in_session = True
+        self._show_autostart_dialog()
+
+    def _show_autostart_dialog(self) -> None:
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=False,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text=AUTOSTART_PROMPT_TITLE,
+        )
+        dialog.format_secondary_text(AUTOSTART_PROMPT_BODY)
+        dialog.add_button(AUTOSTART_PROMPT_NOT_NOW, Gtk.ResponseType.CANCEL)
+        dialog.add_button(AUTOSTART_PROMPT_YES, Gtk.ResponseType.OK)
+        dialog.connect("response", self._on_autostart_dialog_response)
+        self._autostart_dialog = dialog
+        dialog.show_all()
+
+    def _on_autostart_dialog_response(self, dialog, response_id) -> None:
+        if response_id == Gtk.ResponseType.OK:
+            try:
+                self._set_autostart(True)
+            except (autostart.AutostartError, OSError) as exc:
+                self._close_autostart_dialog()
+                self._autostart_prompt_shown_in_session = False
+                self._show_autostart_error(str(exc))
+                return
+        onboarding.mark_prompted(onboarding.PROMPT_KEY_WIDGET_AUTOSTART)
+        self._close_autostart_dialog()
+
+    def _close_autostart_dialog(self) -> None:
+        dialog = self._autostart_dialog
+        self._autostart_dialog = None
+        if dialog is None:
+            return
+        try:
+            dialog.destroy()
+        except (AttributeError, RuntimeError):
+            pass
 
     def _quit(self) -> None:
         self._quitting = True
@@ -978,9 +1060,11 @@ class DeskAwakeWidget:
     def _close(self) -> None:
         self.call_generation += 1
         self._stop_spinner()
+        self._close_autostart_dialog()
         Gtk.main_quit()
 
     def _on_destroy(self, *_args) -> None:
+        self._close_autostart_dialog()
         for attribute in (
             "_subscribe_source",
             "spinner_source",

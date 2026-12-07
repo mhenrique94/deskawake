@@ -549,7 +549,8 @@ def test_assets_sha256():
 
 
 def test_package_excludes_config_and_translations():
-    assert not (PLASMOID / "contents/config").exists()
+    schema = PLASMOID / "contents/config/main.xml"
+    assert schema.is_file()
     assert not list(PLASMOID.rglob("config.qml"))
     assert not (PLASMOID / "Messages.sh").exists()
     assert not (PLASMOID / "po").exists()
@@ -562,10 +563,26 @@ def test_package_excludes_config_and_translations():
     assert files == {
         "metadata.json",
         "preview.png",
+        "contents/config/main.xml",
         "contents/ui/main.qml",
         "contents/ui/assets/deskawake.svg",
         "contents/ui/assets/spinner.svg",
     }
+
+
+def test_kconfig_schema_defines_autostart_prompted():
+    namespace = {"kcfg": "http://www.kde.org/standards/kcfg/1.0"}
+    root = ET.parse(PLASMOID / "contents/config/main.xml").getroot()
+
+    groups = root.findall("kcfg:group", namespace)
+    assert [group.get("name") for group in groups] == ["Onboarding"]
+
+    entries = groups[0].findall("kcfg:entry", namespace)
+    assert len(entries) == 1
+    entry = entries[0]
+    assert entry.get("name") == "autostartPrompted"
+    assert entry.get("type") == "Bool"
+    assert entry.find("kcfg:default", namespace).text == "false"
 
 
 def test_main_qml_autostart_menu_contract():
@@ -645,3 +662,204 @@ def test_main_qml_request_active_requires_daemon():
     body = _function_body(_qml(), "requestActive")
 
     assert "!daemonWatcher.registered" in body
+
+
+def test_main_qml_install_url_matches_identity():
+    from core.identity import INSTALL_URL
+
+    match = re.search(r'readonly property string installUrl:\s*"([^"]+)"', _qml())
+
+    assert match is not None
+    assert match.group(1) == INSTALL_URL
+
+
+def test_main_qml_probes_daemon_activation_once():
+    source = _qml()
+    body = _function_body(source, "probeDaemonActivation")
+    completed = re.search(
+        r"Component\.onCompleted:\s*\{(.*?)\n    \}", source, re.DOTALL
+    )
+
+    assert "property bool daemonActivating" in source
+    assert "root.probeDaemonActivation()" in completed.group(1)
+    assert "daemonWatcher.registered" in body
+    assert "root.daemonActivating = true" in body
+    assert 'member: "GetState"' in body
+    assert "root.daemonMissing = true" in body
+    assert "StartServiceByName" not in body
+    assert "Timer {" not in body
+    assert source.index("DBusServiceWatcher") < source.index(
+        "function probeDaemonActivation"
+    )
+
+
+def test_main_qml_daemon_missing_dialog_contract():
+    source = _qml()
+    watcher = re.search(r"DBusServiceWatcher \{(.*?)\n    \}", source, re.DOTALL)
+    dialog = re.search(r"Window \{\s*id: installDialog(.*?)\n    \}", source, re.DOTALL)
+
+    assert "property bool daemonMissing" in source
+    assert "property bool openUrlFailed" in source
+    assert watcher is not None
+    assert "installDialog.close()" in watcher.group(1)
+    assert dialog is not None
+    body = dialog.group(1)
+    assert "flags: Qt.Dialog" in body
+    assert 'i18n("DeskAwake needs one more piece")' in body
+    assert (
+        'i18n("This applet is only the control. The DeskAwake daemon is what '
+        "keeps the screen awake. Install the daemon from Flathub or from your "
+        'distribution package; it will then be recognized automatically.")'
+        in body
+    )
+    assert 'i18n("Open instructions")' in body
+    assert 'i18n("Not now")' in body
+    assert "PlasmaComponents.TextField" in body
+    assert 'i18n("Could not open the browser automatically. Copy this address:")' in body
+    assert "readOnly: true" in body
+    assert "selectByMouse: true" in body
+    assert "text: root.installUrl" in body
+    assert "visible: root.openUrlFailed" in body
+    assert "Qt.openUrlExternally(root.installUrl)" in source
+    assert "root.openInstallDialog()" in source
+    assert "visible: root.daemonMissing" in source
+    assert "enabled: root.daemonMissing" in source
+
+
+def test_main_qml_daemon_missing_icon_and_hint():
+    source = _qml()
+
+    assert 'source: "dialog-warning"' in source
+    assert "visible: root.daemonMissing && !(root.callPending || root.verifying)" in source
+    assert 'i18n("DeskAwake needs one more piece")' in source
+    assert "root.daemonHint" in source
+
+
+def test_main_qml_new_strings_are_not_bilingual():
+    source = _qml()
+
+    for translated in (
+        "O DeskAwake precisa de uma peça a mais",
+        "Abrir instruções",
+        "Agora não",
+        "Adicionar widgets",
+    ):
+        assert translated not in source
+
+
+def test_main_qml_autostart_prompt_contract():
+    source = _qml()
+    dialog = re.search(
+        r"Window \{\s*id: autostartDialog(.*?)\n    \}", source, re.DOTALL
+    )
+
+    for token in (
+        "property int autostartToken",
+        "property bool autostartDialogBusy",
+        "property string autostartDialogError",
+        "property bool autostartPromptShownInSession",
+        "function maybePromptAutostart",
+        "function acceptAutostartPrompt",
+        "function dismissAutostartPrompt",
+        "Plasmoid.configuration.autostartPrompted",
+    ):
+        assert token in source, token
+
+    assert dialog is not None
+    body = dialog.group(1)
+    assert "flags: Qt.Dialog" in body
+    assert 'i18n("Start DeskAwake with the system?")' in body
+    assert (
+        'i18n("This starts only the daemon when you log in. DeskAwake stays '
+        'off until you turn it on. You can change this later in the menu.")'
+        in body
+    )
+    assert 'i18n("Yes, start")' in body
+    assert 'i18n("Not now")' in body
+    assert "root.autostartDialogError" in body
+    assert "enabled: !root.autostartDialogBusy" in body
+    assert "root.acceptAutostartPrompt()" in body
+    assert "root.dismissAutostartPrompt()" in body
+
+
+def test_main_qml_autostart_token_is_separate_from_call_token():
+    source = _qml()
+    sync = _function_body(source, "syncDaemonAutostart")
+    accept = _function_body(source, "acceptAutostartPrompt")
+
+    assert "const token = root.autostartToken" in sync
+    assert "const token = root.autostartToken" in accept
+    assert "callToken" not in sync
+    assert "callToken" not in accept
+
+
+def test_main_qml_autostart_sync_marks_when_enabled():
+    body = _function_body(_qml(), "syncDaemonAutostart")
+
+    assert "root.daemonAutostartSynced = true" in body
+    assert "if (!Plasmoid.configuration.autostartPrompted)" in body
+    assert "Plasmoid.configuration.autostartPrompted = true" in body
+    assert "root.maybePromptAutostart()" in body
+
+
+def test_main_qml_autostart_prompt_guards():
+    body = _function_body(_qml(), "maybePromptAutostart")
+
+    for token in (
+        "daemonWatcher.registered",
+        "root.daemonAutostartSynced",
+        "root.daemonAutostart",
+        "Plasmoid.configuration.autostartPrompted",
+        "root.autostartPromptShownInSession",
+    ):
+        assert token in body, token
+    assert "root.autostartPromptShownInSession = true" in body
+    assert "autostartDialog.open()" in body
+
+
+def test_main_qml_autostart_accept_keeps_dialog_on_error():
+    body = _function_body(_qml(), "acceptAutostartPrompt")
+
+    assert "root.autostartDialogBusy = true" in body
+    assert "root.autostartDialogBusy = false" in body
+    assert "root.autostartDialogError = String(error.message)" in body
+    assert "root.autostartDialogError = \"\"" in body
+    assert "root.daemonAutostart = Boolean(reply.value)" in body
+    assert "Plasmoid.configuration.autostartPrompted = true" in body
+    assert "autostartDialog.close()" in body
+    flag_position = body.index("Plasmoid.configuration.autostartPrompted = true")
+    error_position = body.index("function (error)")
+    assert flag_position < error_position
+    assert "autostartDialog.close()" not in body[error_position:]
+
+
+def test_main_qml_autostart_dismiss_marks_prompted():
+    body = _function_body(_qml(), "dismissAutostartPrompt")
+
+    assert "Plasmoid.configuration.autostartPrompted = true" in body
+    assert "root.autostartDialogError = \"\"" in body
+    assert "autostartDialog.close()" in body
+
+
+def test_main_qml_menu_autostart_marks_prompted():
+    body = _function_body(_qml(), "requestDaemonAutostart")
+    error_position = body.index("function (error)")
+
+    assert "Plasmoid.configuration.autostartPrompted = true" in body[:error_position]
+
+
+def test_main_qml_daemon_loss_resets_autostart_prompt():
+    source = _qml()
+    watcher = re.search(r"DBusServiceWatcher \{(.*?)\n    \}", source, re.DOTALL)
+
+    assert watcher is not None
+    body = watcher.group(1)
+    for token in (
+        "root.autostartToken += 1",
+        "root.daemonAutostartSynced = false",
+        "root.autostartDialogBusy = false",
+        'root.autostartDialogError = ""',
+        "autostartDialog.close()",
+        "root.autostartPromptShownInSession = false",
+    ):
+        assert token in body, token
