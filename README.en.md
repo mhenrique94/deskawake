@@ -1,5 +1,9 @@
 # DeskAwake
 
+[![CI](https://github.com/mhenrique94/deskawake/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mhenrique94/deskawake/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
 [Português](README.md) · **English**
 
 Keeps your screen on and your system awake while you need it — no conventional window, no taskbar entry, no `Alt+Tab`.
@@ -159,6 +163,10 @@ systemd-inhibit --list
 - **Removal with a running daemon:** after `sudo apt remove deskawake`, an already running daemon continues until logout. Log out and back in to stop it.
 - **Autostart is opt-in:** nothing starts at login until you enable “Start with the system”; disable it in the same menu or delete `~/.config/autostart/deskawake-*.desktop`.
 - **MATE — “Show Desktop”:** Marco may hide the widget; it returns when the desktop is restored.
+
+## Contributing
+
+Contributions are welcome — issues and pull requests in English are explicitly welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to set up the environment, run the tests and find your way around the code. The project follows the [Code of Conduct](CODE_OF_CONDUCT.md); questions go to [Discussions](https://github.com/mhenrique94/deskawake/discussions) and vulnerabilities must be reported privately as described in [SECURITY.md](SECURITY.md).
 
 ## Credits and license
 

@@ -1,0 +1,131 @@
+name: Relatório de bug / Bug report
+description: Algo não funcionou como esperado? Descreva o problema com o ambiente e os logs. / Something did not work as expected? Describe it with your environment and logs.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por reportar. Preencha em português ou inglês. / Thanks for reporting. Fill in Portuguese or English.
+
+        **Vulnerabilidades de segurança não vão aqui.** Use o relato privado em [Security](https://github.com/mhenrique94/deskawake/security/advisories/new). / **Security vulnerabilities do not belong here.** Use the private report under Security.
+  - type: input
+    id: summary
+    attributes:
+      label: Resumo / Summary
+      description: Uma frase sobre o problema. / One sentence about the problem.
+      placeholder: "Ex.: a tela ainda apaga após 10 minutos com o widget ligado / e.g. the screen still blanks after 10 minutes while the widget is on"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir / Steps to reproduce
+      description: Liste os passos na ordem, incluindo o que estava ligado/desligado. / List the steps in order, including what was on or off.
+      placeholder: |
+        1. Instalei pelo canal ...
+        2. Abri o widget/Plasmoid e liguei
+        3. Esperei ...
+        4. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento esperado / Expected behavior
+      description: O que você esperava que acontecesse. / What you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Comportamento atual / Actual behavior
+      description: O que aconteceu de fato, incluindo mensagens de erro. / What actually happened, including error messages.
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribuição e versão / Distribution and version
+      placeholder: "Linux Mint 22.3 / Kubuntu 26.04 / outra"
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Ambiente gráfico e WM / Desktop environment and WM
+      description: Inclua a versão e o WM quando houver (MATE, Plasma, i3, Sway...). / Include the version and the WM when applicable (MATE, Plasma, i3, Sway...).
+      placeholder: "MATE 1.26 / KDE Plasma 6.6 / i3 4.23 / Sway 1.10"
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: Sessão gráfica / Session type
+      options:
+        - X11
+        - Wayland
+        - Não sei / Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Canal de instalação / Install channel
+      options:
+        - .deb (apt/dpkg)
+        - Flatpak
+        - install.sh (per-user)
+        - KDE Store (Plasmoid)
+        - Outro / Other
+        - Não sei / Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do DeskAwake / DeskAwake version
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Saída de `deskawake status` / `deskawake status` output
+      description: Cole a saída e o código de saída, se possível. / Paste the output and exit code if possible.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: verify
+    attributes:
+      label: Saída de `./verify.sh` / `./verify.sh` output
+      description: No Flatpak ou no .deb, use o caminho equivalente do seu ambiente. / On Flatpak or the .deb, use the equivalent path in your environment.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: inhibitors
+    attributes:
+      label: Saída de `systemd-inhibit --list` / `systemd-inhibit --list` output
+      description: Cole apenas as linhas relacionadas ao DeskAwake. / Paste only the DeskAwake-related lines.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Trecho de `daemon.log` / `daemon.log` excerpt
+      description: Caminho padrão `~/.local/state/deskawake/daemon.log`; no Flatpak, `~/.var/app/br.com.manivasoftware.DeskAwake/.local/state/deskawake/daemon.log`. Remova dados pessoais. / Default path `~/.local/state/deskawake/daemon.log`; on Flatpak, `~/.var/app/br.com.manivasoftware.DeskAwake/.local/state/deskawake/daemon.log`. Remove personal data.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmações / Confirmations
+      options:
+        - label: Removi dados pessoais e segredos dos logs. / I removed personal data and secrets from the logs.
+          required: true
+        - label: Este relato não é uma vulnerabilidade de segurança. / This report is not a security vulnerability.
+          required: true
