@@ -38,6 +38,10 @@ def test_autostart_names():
     assert identity.AUTOSTART_ERROR == f"{identity.APP_ID}.Error.AutostartFailed"
 
 
+def test_install_url_is_the_stable_page():
+    assert identity.INSTALL_URL == "https://manivasoftware.com.br/deskawake"
+
+
 def test_identity_does_not_import_dbus_or_gi():
     code = (
         "import sys, core.identity; "

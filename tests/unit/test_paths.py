@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from core.paths import xdg_config_home, xdg_data_home, xdg_state_home
+from core.paths import app_state_dir, xdg_config_home, xdg_data_home, xdg_state_home
 
 
 @pytest.mark.parametrize(
@@ -73,3 +73,41 @@ def test_none_env_uses_os_environ(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
 
     assert xdg_config_home() == tmp_path / "cfg"
+
+
+def test_app_state_dir_uses_absolute_xdg_state_home(tmp_path):
+    state = tmp_path / "state"
+
+    result = app_state_dir({"HOME": str(tmp_path / "home"), "XDG_STATE_HOME": str(state)})
+
+    assert result == state / "deskawake"
+
+
+def test_app_state_dir_falls_back_to_home(tmp_path):
+    home = tmp_path / "home"
+
+    result = app_state_dir({"HOME": str(home)})
+
+    assert result == home / ".local" / "state" / "deskawake"
+
+
+@pytest.mark.parametrize("value", ["", "relative/path", "./relative"])
+def test_app_state_dir_ignores_empty_or_relative_value(value, tmp_path):
+    home = tmp_path / "home"
+
+    result = app_state_dir({"HOME": str(home), "XDG_STATE_HOME": value})
+
+    assert result == home / ".local" / "state" / "deskawake"
+
+
+def test_app_state_dir_returns_path(tmp_path):
+    result = app_state_dir({"HOME": str(tmp_path)})
+
+    assert isinstance(result, Path)
+
+
+def test_app_state_dir_none_env_uses_os_environ(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+    assert app_state_dir() == tmp_path / "state" / "deskawake"
