@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
@@ -59,7 +60,17 @@ PlasmoidItem {
     property int callToken: 0
     property bool daemonAutostart: false
     property string autostartError: ""
-    readonly property string daemonHint: i18n("The DeskAwake daemon is not running. Install the DeskAwake package and try again.")
+    readonly property string daemonHint: i18n("DeskAwake needs one more piece")
+
+    readonly property string installUrl: "https://manivasoftware.com.br/deskawake"
+    property bool daemonActivating: false
+    property bool daemonMissing: false
+    property bool daemonAutostartSynced: false
+    property int autostartToken: 0
+    property bool openUrlFailed: false
+    property bool autostartDialogBusy: false
+    property string autostartDialogError: ""
+    property bool autostartPromptShownInSession: false
 
     property int sampleToken: 0
     property string detectedVariant: ""
@@ -277,10 +288,18 @@ PlasmoidItem {
 
                         Kirigami.Icon {
                             anchors.fill: parent
+                            source: "dialog-warning"
+                            isMask: true
+                            color: root.inkColor
+                            visible: root.daemonMissing && !(root.callPending || root.verifying)
+                        }
+
+                        Kirigami.Icon {
+                            anchors.fill: parent
                             source: Qt.resolvedUrl("assets/deskawake.svg")
                             isMask: true
                             color: root.inkColor
-                            visible: !(root.callPending || root.verifying)
+                            visible: !root.daemonMissing && !(root.callPending || root.verifying)
                         }
 
                         Kirigami.Icon {
@@ -384,6 +403,16 @@ PlasmoidItem {
                         Layout.alignment: Qt.AlignVCenter
                     }
                 }
+            }
+
+            MouseArea {
+                id: daemonMissingArea
+                anchors.fill: parent
+                z: 1
+                enabled: root.daemonMissing
+                acceptedButtons: Qt.LeftButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openInstallDialog()
             }
 
             Item {
@@ -495,6 +524,12 @@ PlasmoidItem {
                     }
 
                     PlasmaComponents.MenuItem {
+                        visible: root.daemonMissing
+                        text: i18n("Open instructions")
+                        onTriggered: root.openInstallDialog()
+                    }
+
+                    PlasmaComponents.MenuItem {
                         text: i18n("Start with the system")
                         checkable: true
                         checked: root.daemonAutostart
@@ -565,10 +600,22 @@ PlasmoidItem {
 
         onRegisteredChanged: {
             if (registered) {
+                root.daemonActivating = false
+                root.daemonMissing = false
+                root.openUrlFailed = false
+                installDialog.close()
                 root.syncFromDaemon()
                 root.syncDaemonAutostart()
             } else {
                 root.invalidateCalls()
+                root.autostartToken += 1
+                root.daemonActivating = false
+                root.daemonMissing = true
+                root.daemonAutostartSynced = false
+                root.autostartDialogBusy = false
+                root.autostartDialogError = ""
+                autostartDialog.close()
+                root.autostartPromptShownInSession = false
                 root.applyState("off")
                 root.lastError = ""
                 root.daemonAutostart = false
@@ -782,6 +829,50 @@ PlasmoidItem {
         })
     }
 
+    function probeDaemonActivation() {
+        if (daemonWatcher.registered || root.daemonActivating) {
+            return
+        }
+
+        root.daemonActivating = true
+        const token = root.callToken
+
+        DBus.SessionBus.asyncCall({
+            service: root.serviceName,
+            path: root.objectPath,
+            iface: root.ifaceName,
+            member: "GetState"
+        }, function (reply) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonActivating = false
+            root.daemonMissing = false
+            root.applyState(String(reply.value))
+            if (daemonWatcher.registered && !root.daemonAutostartSynced) {
+                root.syncDaemonAutostart()
+            }
+        }, function (error) {
+            if (token !== root.callToken) {
+                return
+            }
+            root.daemonActivating = false
+            root.daemonMissing = true
+            console.warn("DeskAwake: falha ao ativar o daemon:", error.message)
+        })
+    }
+
+    function openInstallDialog() {
+        root.openUrlFailed = false
+        installDialog.open()
+    }
+
+    function openInstallUrl() {
+        if (!Qt.openUrlExternally(root.installUrl)) {
+            root.openUrlFailed = true
+        }
+    }
+
     function applyState(newState) {
         // O motor JS entrega o argumento do sinal como objeto String; normalizar permite
         // as comparações estritas com os tokens públicos do contrato.
@@ -887,7 +978,8 @@ PlasmoidItem {
             return
         }
 
-        const token = root.callToken
+        root.autostartToken += 1
+        const token = root.autostartToken
 
         DBus.SessionBus.asyncCall({
             service: root.serviceName,
@@ -895,17 +987,81 @@ PlasmoidItem {
             iface: root.ifaceName,
             member: "GetDaemonAutostart"
         }, function (reply) {
-            if (token !== root.callToken) {
+            if (token !== root.autostartToken) {
                 return
             }
             root.daemonAutostart = Boolean(reply.value)
+            root.daemonAutostartSynced = true
+            if (root.daemonAutostart) {
+                if (!Plasmoid.configuration.autostartPrompted) {
+                    Plasmoid.configuration.autostartPrompted = true
+                }
+            } else {
+                root.maybePromptAutostart()
+            }
         }, function (error) {
-            if (token !== root.callToken) {
+            if (token !== root.autostartToken) {
                 return
             }
             root.daemonAutostart = false
+            root.daemonAutostartSynced = false
             console.warn("DeskAwake: falha ao consultar o autostart:", error.message)
         })
+    }
+
+    function maybePromptAutostart() {
+        if (!daemonWatcher.registered
+                || !root.daemonAutostartSynced
+                || root.daemonAutostart
+                || Plasmoid.configuration.autostartPrompted
+                || root.autostartPromptShownInSession) {
+            return
+        }
+        root.autostartPromptShownInSession = true
+        root.autostartDialogError = ""
+        autostartDialog.open()
+    }
+
+    function acceptAutostartPrompt() {
+        if (!daemonWatcher.registered || root.autostartDialogBusy) {
+            return
+        }
+
+        root.autostartDialogBusy = true
+        root.autostartDialogError = ""
+        root.autostartToken += 1
+        const token = root.autostartToken
+
+        DBus.SessionBus.asyncCall({
+            service: root.serviceName,
+            path: root.objectPath,
+            iface: root.ifaceName,
+            member: "SetDaemonAutostart",
+            signature: "(b)",
+            arguments: [new DBus.bool(true)]
+        }, function (reply) {
+            if (token !== root.autostartToken) {
+                return
+            }
+            root.autostartDialogBusy = false
+            root.daemonAutostart = Boolean(reply.value)
+            root.autostartDialogError = ""
+            Plasmoid.configuration.autostartPrompted = true
+            autostartDialog.close()
+        }, function (error) {
+            if (token !== root.autostartToken) {
+                return
+            }
+            root.autostartDialogBusy = false
+            root.autostartDialogError = String(error.message)
+            console.warn("DeskAwake: falha ao ativar o autostart:", error.message)
+        })
+    }
+
+    function dismissAutostartPrompt() {
+        Plasmoid.configuration.autostartPrompted = true
+        root.autostartDialogError = ""
+        autostartDialog.close()
     }
 
     function requestDaemonAutostart(enabled) {
@@ -928,6 +1084,7 @@ PlasmoidItem {
             }
             root.daemonAutostart = Boolean(reply.value)
             root.autostartError = ""
+            Plasmoid.configuration.autostartPrompted = true
         }, function (error) {
             if (token !== root.callToken) {
                 return
@@ -1001,6 +1158,112 @@ PlasmoidItem {
         } else {
             root.applyState("off")
             root.daemonAutostart = false
+            root.probeDaemonActivation()
+        }
+    }
+
+    Window {
+        id: installDialog
+        flags: Qt.Dialog
+        title: i18n("DeskAwake needs one more piece")
+        width: 420
+        height: installColumn.implicitHeight + 48
+        minimumWidth: 360
+        minimumHeight: 180
+        color: Kirigami.Theme.backgroundColor
+
+        ColumnLayout {
+            id: installColumn
+            anchors.fill: parent
+            anchors.margins: 24
+            spacing: 12
+
+            Text {
+                Layout.fillWidth: true
+                text: i18n("This applet is only the control. The DeskAwake daemon is what keeps the screen awake. Install the daemon from Flathub or from your distribution package; it will then be recognized automatically.")
+                color: Kirigami.Theme.textColor
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.openUrlFailed
+                text: i18n("Could not open the browser automatically. Copy this address:")
+                color: Kirigami.Theme.textColor
+                wrapMode: Text.WordWrap
+            }
+
+            PlasmaComponents.TextField {
+                Layout.fillWidth: true
+                visible: root.openUrlFailed
+                readOnly: true
+                selectByMouse: true
+                text: root.installUrl
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: 8
+
+                PlasmaComponents.Button {
+                    text: i18n("Not now")
+                    onClicked: installDialog.close()
+                }
+
+                PlasmaComponents.Button {
+                    text: i18n("Open instructions")
+                    onClicked: root.openInstallUrl()
+                }
+            }
+        }
+    }
+
+    Window {
+        id: autostartDialog
+        flags: Qt.Dialog
+        title: i18n("Start DeskAwake with the system?")
+        width: 420
+        height: autostartColumn.implicitHeight + 48
+        minimumWidth: 360
+        minimumHeight: 180
+        color: Kirigami.Theme.backgroundColor
+
+        ColumnLayout {
+            id: autostartColumn
+            anchors.fill: parent
+            anchors.margins: 24
+            spacing: 12
+
+            Text {
+                Layout.fillWidth: true
+                text: i18n("This starts only the daemon when you log in. DeskAwake stays off until you turn it on. You can change this later in the menu.")
+                color: Kirigami.Theme.textColor
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.autostartDialogError !== ""
+                text: root.autostartDialogError
+                color: Kirigami.Theme.negativeTextColor
+                wrapMode: Text.WordWrap
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: 8
+
+                PlasmaComponents.Button {
+                    text: i18n("Not now")
+                    onClicked: root.dismissAutostartPrompt()
+                }
+
+                PlasmaComponents.Button {
+                    text: i18n("Yes, start")
+                    enabled: !root.autostartDialogBusy
+                    onClicked: root.acceptAutostartPrompt()
+                }
+            }
         }
     }
 }
