@@ -7,7 +7,7 @@ import pytest
 
 import core.launcher as launcher
 from core.environment import Environment
-from core.identity import DBUS_NAME, INSTALL_URL
+from core.identity import DBUS_NAME, INSTALL_URL, PLASMOID_ID
 from core.launcher import LaunchPlan, plan
 from core.onboarding import (
     ACTION_NONE,
@@ -576,6 +576,10 @@ def _plasma_bus(fake_bus, reply):
     )
 
 
+def test_plasmoid_script_uses_identity_id():
+    assert PLASMOID_ID in launcher.PLASMOID_SCRIPT
+
+
 @pytest.mark.parametrize(
     ("reply", "expected"),
     [("1", True), ("1\n", True), ("0", False), ("0\n", False)],
@@ -750,7 +754,7 @@ def test_execute_open_instructions_failure_sends_url(monkeypatch):
         "open-instructions", NOTIFY_KEY_APPLET, bus="bus", flatpak=True
     )
 
-    assert events == []
+    assert events == ["remove"]
     assert len(sent) == 1
     notification_id, title, body, kwargs = sent[0]
     assert notification_id == launcher.FALLBACK_URI_ID

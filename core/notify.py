@@ -29,6 +29,9 @@ DESKTOP_NOTIFICATIONS_IFACE = "org.freedesktop.Notifications"
 
 APP_NAME = "DeskAwake"
 
+# IDs numéricos do servidor fdo por (conexão, chave) para poder fechar depois.
+_desktop_notification_ids: dict[tuple[object, str], int] = {}
+
 _DBUS_ERRORS = (dbus.DBusException, OSError, KeyError)
 
 
@@ -45,6 +48,15 @@ def _session_bus(bus: "dbus.Connection | None") -> "dbus.Connection":
 def _portal_interface(connection, interface_name: str):
     return dbus.Interface(
         connection.get_object(PORTAL_NAME, PORTAL_PATH), interface_name
+    )
+
+
+def _desktop_interface(connection):
+    return dbus.Interface(
+        connection.get_object(
+            DESKTOP_NOTIFICATIONS_NAME, DESKTOP_NOTIFICATIONS_PATH
+        ),
+        DESKTOP_NOTIFICATIONS_IFACE,
     )
 
 
@@ -88,6 +100,7 @@ def _portal_payload(
 
 def _try_desktop_notification(
     connection,
+    notification_key: str,
     title: str,
     body: str,
     buttons: Sequence[NotificationButton],
@@ -118,16 +131,13 @@ def _try_desktop_notification(
             dbus_interface=DESKTOP_NOTIFICATIONS_IFACE,
         )
 
+    previous = _desktop_notification_ids.get(
+        (connection, notification_key), 0
+    )
     try:
-        desktop = dbus.Interface(
-            connection.get_object(
-                DESKTOP_NOTIFICATIONS_NAME, DESKTOP_NOTIFICATIONS_PATH
-            ),
-            DESKTOP_NOTIFICATIONS_IFACE,
-        )
-        result = desktop.Notify(
+        result = _desktop_interface(connection).Notify(
             APP_NAME,
-            dbus.UInt32(0),
+            dbus.UInt32(previous),
             "",
             title,
             body,
@@ -140,6 +150,9 @@ def _try_desktop_notification(
         return False
 
     notification_id = int(result)
+    _desktop_notification_ids[(connection, notification_key)] = (
+        notification_id
+    )
     return True
 
 
@@ -174,7 +187,7 @@ def send_notification(
         logger.warning("failed to send the notification: %s", exc)
 
     if allow_fdo_fallback and _try_desktop_notification(
-        connection, title, body, buttons, on_action
+        connection, notification_id, title, body, buttons, on_action
     ):
         return True
 
@@ -235,13 +248,33 @@ def remove_notification(
 ) -> bool:
     try:
         connection = _session_bus(bus)
-        _portal_interface(connection, NOTIFICATION_IFACE).RemoveNotification(
-            notification_id
-        )
     except _DBUS_ERRORS as exc:
         logger.warning("failed to remove the notification: %s", exc)
         return False
-    return True
+
+    removed = False
+    try:
+        _portal_interface(connection, NOTIFICATION_IFACE).RemoveNotification(
+            notification_id
+        )
+        removed = True
+    except _DBUS_ERRORS as exc:
+        logger.warning("failed to remove the notification: %s", exc)
+
+    desktop_id = _desktop_notification_ids.pop(
+        (connection, notification_id), None
+    )
+    if desktop_id is not None:
+        try:
+            _desktop_interface(connection).CloseNotification(
+                dbus.UInt32(desktop_id)
+            )
+            removed = True
+        except _DBUS_ERRORS as exc:
+            logger.warning(
+                "failed to close the desktop notification: %s", exc
+            )
+    return removed
 
 
 def open_uri(

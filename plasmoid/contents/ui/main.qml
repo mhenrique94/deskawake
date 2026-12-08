@@ -864,7 +864,8 @@ PlasmoidItem {
 
     function openInstallDialog() {
         root.openUrlFailed = false
-        installDialog.open()
+        installDialog.show()
+        installDialog.requestActivate()
     }
 
     function openInstallUrl() {
@@ -1019,7 +1020,8 @@ PlasmoidItem {
         }
         root.autostartPromptShownInSession = true
         root.autostartDialogError = ""
-        autostartDialog.open()
+        autostartDialog.show()
+        autostartDialog.requestActivate()
     }
 
     function acceptAutostartPrompt() {

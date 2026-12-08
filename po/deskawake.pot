@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeskAwake 0.2.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 02:26-0300\n"
+"POT-Creation-Date: 2026-12-07 20:09-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -103,11 +103,53 @@ msgid ""
 msgstr ""
 
 #: core/launcher.py
-msgid "DeskAwake is running"
+msgid "Open the widget gallery"
 msgstr ""
 
 #: core/launcher.py
-msgid "Install the DeskAwake applet from the KDE Store to control it."
+msgid "Open Add Widgets and search for DeskAwake."
+msgstr ""
+
+#: core/launcher.py
+msgid "Open DeskAwake instructions"
+msgstr ""
+
+#: core/launcher.py
+#, python-format
+msgid "Open this link in your browser: %s"
+msgstr ""
+
+#: core/onboarding.py
+msgid "Add DeskAwake to your panel"
+msgstr ""
+
+#: core/onboarding.py
+msgid ""
+"The daemon and the applet are already installed. Open the widget gallery and "
+"add DeskAwake to control the screen awake state."
+msgstr ""
+
+#: core/onboarding.py
+msgid "Open gallery"
+msgstr ""
+
+#: core/onboarding.py ui_gtk/widget.py
+msgid "Not now"
+msgstr ""
+
+#: core/onboarding.py
+msgid "DeskAwake is running"
+msgstr ""
+
+#: core/onboarding.py
+msgid ""
+"The daemon is already active. To control it from Plasma, install the "
+"DeskAwake applet from the KDE Store and add it to your panel. The applet "
+"also lets you enable start at login."
+msgstr ""
+
+#: core/onboarding.py
+msgid "How to install the applet"
 msgstr ""
 
 #: core/state.py
@@ -122,20 +164,16 @@ msgstr ""
 msgid "the screen inhibition was not confirmed"
 msgstr ""
 
-#: core/inhibitors.py
-msgid "portal is not available"
-msgstr ""
-
-#: core/inhibitors.py
-msgid "logind is not available"
-msgstr ""
-
 #: core/autostart.py
 msgid "could not write the autostart file"
 msgstr ""
 
 #: core/autostart.py
 msgid "could not remove the autostart file"
+msgstr ""
+
+#: core/inhibitors.py
+msgid "portal is not available"
 msgstr ""
 
 #: core/inhibitors.py
@@ -153,6 +191,10 @@ msgstr ""
 #: core/inhibitors.py
 #, python-format
 msgid "systemd-inhibit exited with code %s before inhibiting"
+msgstr ""
+
+#: core/inhibitors.py
+msgid "logind is not available"
 msgstr ""
 
 #: core/inhibitors.py
@@ -181,6 +223,20 @@ msgstr ""
 
 #: ui_gtk/widget.py
 msgid "GitHub repository"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Start DeskAwake with the system?"
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid ""
+"This opens the DeskAwake widget when you log in. DeskAwake stays off until "
+"you turn it on. You can change this later in the menu."
+msgstr ""
+
+#: ui_gtk/widget.py
+msgid "Yes, start"
 msgstr ""
 
 #: ui_gtk/widget.py

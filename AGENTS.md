@@ -57,7 +57,8 @@ packaging/test-deb.sh
 | `core/state.py` | máquina de estados e verificação de inibição |
 | `core/daemon.py` | serviço D-Bus, logging rotativo, sinais e ciclo de vida |
 | `core/cli.py` | `on`, `off`, `toggle`, `status`, `daemon`, `ui` e códigos de saída |
-| `core/launcher.py` | escolha entre UI GTK, daemon-only e erro em Wayland não-KDE |
+| `core/launcher.py` | escolha entre UI GTK, daemon-only, erro em Wayland não-KDE e onboarding de primeiro uso |
+| `core/onboarding.py` | planos e flags de onboarding do primeiro uso, sem D-Bus, GTK ou chamadas de UI |
 | `core/autostart.py` | autostart opt-in por usuário |
 | `core/i18n.py`, `core/notify.py`, `core/paths.py`, `core/config.py` | tradução, notificação, XDG e configuração |
 | `ui_gtk/` | widget GTK3 e temas |

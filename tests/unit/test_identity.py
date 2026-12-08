@@ -24,6 +24,14 @@ def test_plasmoid_id_is_lowercase():
     assert identity.PLASMOID_ID == "br.com.manivasoftware.deskawake"
 
 
+def test_plasmoid_id_is_not_duplicated_in_core():
+    for path in sorted((REPO_ROOT / "core").glob("*.py")):
+        if path.name == "identity.py":
+            continue
+        source = path.read_text(encoding="utf-8")
+        assert identity.PLASMOID_ID not in source, path
+
+
 def test_file_names():
     app_id = identity.APP_ID
     assert identity.SERVICE_FILE == f"{app_id}.service"

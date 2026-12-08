@@ -92,6 +92,7 @@ msgfmt --check \
 for path in \
     metadata.json \
     contents/ui/main.qml \
+    contents/config/main.xml \
     "contents/locale/pt_BR/LC_MESSAGES/$PLASMOID_DOMAIN.mo" \
     LICENSE; do
     [[ -e "$STAGE/$path" ]] || die "arquivo ausente no pacote: $path"
