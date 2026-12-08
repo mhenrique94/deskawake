@@ -305,6 +305,77 @@ def test_send_notification_falls_back_to_fdo(
     assert received == ["open-gallery"]
 
 
+def test_remove_notification_closes_fdo_fallback(
+    fake_bus, monkeypatch
+):
+    bus = fake_bus(
+        owners={PORTAL_NAME, FDO_NAME},
+        methods={
+            (PORTAL_NAME, PORTAL_PATH, "AddNotification"): dbus.DBusException(
+                "sem botões"
+            ),
+            (PORTAL_NAME, PORTAL_PATH, "RemoveNotification"): dbus.DBusException(
+                "portal indisponível"
+            ),
+            (FDO_NAME, FDO_PATH, "Notify"): dbus.UInt32(7),
+            (FDO_NAME, FDO_PATH, "CloseNotification"): None,
+        },
+    )
+    monkeypatch.setattr(notify.dbus, "SessionBus", lambda: bus)
+    buttons = [notify.NotificationButton("Open gallery", "open-gallery")]
+
+    assert (
+        notify.send_notification(
+            "plasmoid-gallery",
+            "Title",
+            "Body",
+            buttons=buttons,
+            allow_fdo_fallback=True,
+        )
+        is True
+    )
+    assert notify.remove_notification("plasmoid-gallery") is True
+
+    close_calls = [
+        call
+        for call in bus.calls
+        if call[0] == FDO_NAME and call[2] == "CloseNotification"
+    ]
+    assert len(close_calls) == 1
+    assert int(close_calls[0][3][0]) == 7
+
+
+def test_fdo_fallback_replaces_previous_notification(
+    fake_bus, fake_method, monkeypatch
+):
+    notify_method = fake_method(side_effect=[dbus.UInt32(7), dbus.UInt32(8)])
+    bus = fake_bus(
+        owners={PORTAL_NAME, FDO_NAME},
+        methods={
+            (PORTAL_NAME, PORTAL_PATH, "AddNotification"): dbus.DBusException(
+                "sem botões"
+            ),
+            (FDO_NAME, FDO_PATH, "Notify"): notify_method,
+        },
+    )
+    monkeypatch.setattr(notify.dbus, "SessionBus", lambda: bus)
+    buttons = [notify.NotificationButton("Open gallery", "open-gallery")]
+
+    for _ in range(2):
+        assert (
+            notify.send_notification(
+                "plasmoid-gallery",
+                "Title",
+                "Body",
+                buttons=buttons,
+                allow_fdo_fallback=True,
+            )
+            is True
+        )
+
+    assert [int(call[0][1]) for call in notify_method.calls] == [0, 7]
+
+
 def test_send_notification_skips_fdo_fallback_when_disabled(
     fake_bus, fake_method, monkeypatch
 ):

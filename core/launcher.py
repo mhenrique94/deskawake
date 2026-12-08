@@ -15,7 +15,7 @@ from dbus.mainloop.glib import DBusGMainLoop
 
 from core.environment import Environment, detect_environment, is_flatpak, is_wayland
 from core.i18n import _
-from core.identity import DBUS_NAME, INSTALL_URL
+from core.identity import DBUS_NAME, INSTALL_URL, PLASMOID_ID
 from core.notify import (
     NotificationButton,
     notify_once,
@@ -46,7 +46,7 @@ GALLERY_TIMEOUT = 5
 
 PLASMOID_SCRIPT = """
 (function() {
-    var target = "br.com.manivasoftware.deskawake";
+    var target = "__PLASMOID_ID__";
     var containers = panels().concat(desktops());
     for (var i = 0; i < containers.length; i++) {
         var c = containers[i];
@@ -65,7 +65,7 @@ PLASMOID_SCRIPT = """
     }
     print("0");
 })();
-"""
+""".replace("__PLASMOID_ID__", PLASMOID_ID)
 
 FALLBACK_GALLERY_ID = "plasmoid-gallery-fallback"
 FALLBACK_URI_ID = "plasmoid-openuri-fallback"
@@ -207,8 +207,11 @@ def _execute_onboarding_action(
         return
 
     if action == BUTTON_OPEN_INSTRUCTIONS:
-        if open_uri(INSTALL_URL, bus=bus, allow_desktop_fallback=not flatpak):
-            remove_notification(notification_id, bus=bus)
+        opened = open_uri(
+            INSTALL_URL, bus=bus, allow_desktop_fallback=not flatpak
+        )
+        remove_notification(notification_id, bus=bus)
+        if opened:
             return
         logger.warning(
             "failed to open the install instructions; showing the URL"

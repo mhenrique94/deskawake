@@ -390,6 +390,7 @@ def test_flatpak_kde_open_uri_failure_shows_url(
     _set_open_uri_failure(private_bus_address)
     _emit_action(private_bus_address, APPLET_ID, "open-instructions")
 
+    _wait_entry(portal.log_path, "remove_notification", id=APPLET_ID)
     fallback = _wait_notification(portal, URI_FALLBACK_ID)
     assert INSTALL_URL in fallback["body"]
     assert launcher.quit() == 0
