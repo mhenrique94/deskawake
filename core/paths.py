@@ -33,5 +33,9 @@ def xdg_state_home(env: Mapping[str, str] | None = None) -> Path:
     return _xdg(_source(env), "XDG_STATE_HOME", ".local/state")
 
 
+def app_state_dir(env: Mapping[str, str] | None = None) -> Path:
+    return xdg_state_home(env) / "deskawake"
+
+
 def xdg_data_home(env: Mapping[str, str] | None = None) -> Path:
     return _xdg(_source(env), "XDG_DATA_HOME", ".local/share")

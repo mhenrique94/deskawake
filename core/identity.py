@@ -15,6 +15,7 @@ SERVICE_FILE = APP_ID + ".service"
 DESKTOP_FILE = APP_ID + ".desktop"
 METAINFO_FILE = APP_ID + ".metainfo.xml"
 ICON_NAME = APP_ID
+INSTALL_URL: str = "https://manivasoftware.com.br/deskawake"
 AUTOSTART_DAEMON = "deskawake-daemon.desktop"
 AUTOSTART_WIDGET = "deskawake-widget.desktop"
 AUTOSTART_ERROR = APP_ID + ".Error.AutostartFailed"
