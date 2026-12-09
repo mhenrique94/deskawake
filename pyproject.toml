@@ -1,6 +1,6 @@
 [project]
 name = "deskawake"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.10"
 
 # gi (PyGObject) e dbus vêm dos pacotes de sistema (python3-gi, python3-dbus):

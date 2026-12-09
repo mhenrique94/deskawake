@@ -1,6 +1,6 @@
 # Matriz de testes manuais
 
-Checklist para validar o DeskAwake 0.2.0 antes de publicar. Use uma máquina
+Checklist para validar o DeskAwake 0.3.0 antes de publicar. Use uma máquina
 limpa ou uma sessão de teste; anote o resultado de cada linha no PR.
 
 ## Pré-requisitos
@@ -8,22 +8,22 @@ limpa ou uma sessão de teste; anote o resultado de cada linha no PR.
 | Item | Como obter |
 |---|---|
 | `.deb` | artifact `deskawake-pr-<sha>` do CI, ou `packaging/build-all.sh --output dist` |
-| Pacote da KDE Store | `dist/br.com.manivasoftware.deskawake-0.2.0.tar.gz` |
+| Pacote da KDE Store | `dist/br.com.manivasoftware.deskawake-0.3.0.tar.gz` |
 | Flatpak | build local com `org.flatpak.Builder` após o manifesto |
 | Sessão MATE/X11 | login real no MATE (não usar Xephyr para o gate final) |
 | Sessão Plasma 6 | X11 ou Wayland, Plasma 6.4+ |
 
-## 1. Upgrade 0.1.0 → 0.2.0 (MATE/X11)
+## 1. Upgrade 0.2.0 → 0.3.0 (MATE/X11)
 
 | Passo | Resultado esperado |
 |---|---|
-| Instalar o `.deb` 0.1.0 e abrir o widget uma vez | Widget e daemon `org.local.*` ativos |
-| `sudo apt install ./deskawake_0.2.0_all.deb` | Instalação sem erro nem maintainer script |
+| Instalar o `.deb` 0.2.0 e abrir o widget uma vez | Widget e daemon `br.com.manivasoftware.DeskAwake` ativos |
+| `sudo apt install ./deskawake_0.3.0_all.deb` | Instalação sem erro nem maintainer script |
 | `dpkg -L deskawake \| grep org.local` | Sem saída |
 | `ls /usr/share/dbus-1/services/br.com.manivasoftware.DeskAwake.service` | Arquivo presente |
 | `ls /etc/xdg/autostart/deskawake-*` | Sem arquivos |
 | `ls ~/.local/state/deskawake/daemon.log` | Log preservado (se existia) |
-| Sair e entrar na sessão | Daemon antigo `org.local.*` encerrado; só o novo responde |
+| Sair e entrar na sessão | Daemon 0.2.0 encerrado; só o 0.3.0 responde |
 
 ## 2. Menu e widget (MATE/X11, `.deb`)
 
@@ -53,7 +53,7 @@ limpa ou uma sessão de teste; anote o resultado de cada linha no PR.
 
 | Passo | Resultado esperado |
 |---|---|
-| `kpackagetool6 -t Plasma/Applet -i br.com.manivasoftware.deskawake-0.2.0.tar.gz` | Instala o pacote |
+| `kpackagetool6 -t Plasma/Applet -i br.com.manivasoftware.deskawake-0.3.0.tar.gz` | Instala o pacote |
 | Adicionar widgets | “DeskAwake” aparece com ícone próprio |
 | Abrir o applet | Mostra o estado; liga/desliga pelo interruptor |
 | Sem daemon (parar com `pkill -f 'deskawake daemon'`) | Tooltip com a dica de instalação; toggle não chama D-Bus |

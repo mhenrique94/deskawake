@@ -432,7 +432,7 @@ def test_readmes_credits_and_version(name):
     for token in (
         "Marcelo Silva",
         "Maniva Software",
-        "0.2.0",
+        "0.3.0",
         "MIT",
         "https://manivasoftware.com.br",
         LEGAL_LINE,

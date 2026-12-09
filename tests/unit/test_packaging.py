@@ -380,8 +380,8 @@ def test_readmes_document_deb(name):
 
     for token in (
         ".deb",
-        "deskawake_0.2.0_all.deb",
-        "deskawake-0.2.0.tar.gz",
+        "deskawake_0.3.0_all.deb",
+        "deskawake-0.3.0.tar.gz",
         "SHA256SUMS",
         "sha256sum -c",
         "apt install",

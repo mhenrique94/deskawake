@@ -1,15 +1,15 @@
 # Kit da KDE Store
 
-Passo a passo para publicar o Plasmoid do DeskAwake 0.2.0.
+Passo a passo para publicar o Plasmoid do DeskAwake 0.3.0.
 
 ## Artefato
 
-- Arquivo: `br.com.manivasoftware.deskawake-0.2.0.tar.gz`
+- Arquivo: `br.com.manivasoftware.deskawake-0.3.0.tar.gz`
 - Gerado por: `packaging/build-plasmoid.sh --output dist`
 - ID do pacote: `br.com.manivasoftware.deskawake`
 - Categoria: **Plasma 6 Applets → System Information** (utilidade mais próxima)
 - Licença: **MIT**
-- Site: https://manivasoftware.com.br
+- Site: https://manivasoftware.com.br/deskawake
 - Código e bugs: https://github.com/mhenrique94/deskawake
 
 ## Dependência do daemon
@@ -26,7 +26,7 @@ daemon, o applet mostra uma dica de instalação e não liga nada.
 1. Entrar em https://store.kde.org com a conta KDE Identity.
 2. Criar o produto em **Plasma 6 Applets**.
 3. Preencher nome e descrição em inglês e pt-BR usando os arquivos deste kit.
-4. Anexar o `.tar.gz` gerado pelo release `v0.2.0`.
+4. Anexar o `.tar.gz` gerado pelo release `v0.3.0`.
 5. Adicionar preview (capturas em `assets/screenshots/`).
 6. Publicar e aguardar a revisão.
 
@@ -35,7 +35,7 @@ daemon, o applet mostra uma dica de instalação e não liga nada.
 - [ ] `packaging/build-plasmoid.sh --output dist` termina sem erro.
 - [ ] `kpackagetool6 -t Plasma/Applet -i <pacote> --packageroot <tmp>` aceita o pacote.
 - [ ] ID e versão conferem com `packaging/check-version.sh`.
-- [ ] Descrição cita o daemon 0.2.0+ e os dois canais.
+- [ ] Descrição cita o daemon 0.3.0+ e os dois canais.
 - [ ] Descrição em inglês e pt-BR anexadas.
 - [ ] Preview enviado.
 - [ ] Instalação por “Obter novos widgets” validada em Plasma 6 limpo.

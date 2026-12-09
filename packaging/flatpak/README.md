@@ -10,8 +10,8 @@ gera o `*.yml`, não abre o PR e não responde aos revisores.
 - Runtime: `org.gnome.Platform//50`
 - SDK: `org.gnome.Sdk//50`
 - `dbus-python` 1.3.2 empacotado no manifesto a partir do tarball upstream (não existe no runtime).
-- Código e assets vêm do tarball do release `v0.2.0`:
-  `https://github.com/mhenrique94/deskawake/releases/download/v0.2.0/deskawake-0.2.0.tar.gz`
+- Código e assets vêm do tarball do release `v0.3.0`:
+  `https://github.com/mhenrique94/deskawake/releases/download/v0.3.0/deskawake-0.3.0.tar.gz`
 
 ## Comandos
 

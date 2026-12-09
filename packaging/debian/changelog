@@ -1,3 +1,12 @@
+deskawake (0.3.0) unstable; urgency=medium
+
+  * Onboarding de primeiro uso no daemon, no widget GTK e no Plasmoid.
+  * Diálogos e mensagens traduzidos em inglês e português do Brasil.
+  * Empacotamento preparado para a KDE Store e o Flatpak.
+  * Capturas de tela incluídas no metainfo do AppStream.
+
+ -- Marcelo Silva <contato@manivasoftware.com.br>  Wed, 09 Dec 2026 00:00:00 -0300
+
 deskawake (0.2.0) unstable; urgency=medium
 
   * Distribuição na KDE Store e no Flathub.

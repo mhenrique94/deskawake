@@ -10,7 +10,7 @@ Mantém a tela acesa e o sistema acordado enquanto você precisa — sem janela 
 
 Funciona em **Linux Mint 22.3 MATE (X11)** e **Kubuntu 26.04 / KDE Plasma 6.6 (Wayland)**: widget GTK3 no MATE e Plasmoid nativo no Plasma.
 
-> Versão `0.2.0`, licença MIT.
+> Versão `0.3.0`, licença MIT.
 
 ## O que ele faz
 
@@ -31,10 +31,10 @@ Funciona em **Linux Mint 22.3 MATE (X11)** e **Kubuntu 26.04 / KDE Plasma 6.6 (W
 |---|---|---|
 | `.deb` | MATE/X11 e KDE Plasma | widget GTK no MATE; Plasmoid no KDE |
 | `install.sh` | perfil do usuário, sem `sudo` | idem |
-| KDE Store | quem usa o daemon via Flatpak | Plasmoid (requer o daemon 0.2.0+) |
+| KDE Store | quem usa o daemon via Flatpak | Plasmoid (requer o daemon 0.3.0+) |
 | Flatpak | MATE/X11 e KDE Plasma | GTK no MATE; só daemon no KDE |
 
-O Plasmoid é só a interface: ele controla o daemon `br.com.manivasoftware.DeskAwake` pelo D-Bus. O `.deb` e o `install.sh --only-kde/--all` **já instalam o Plasmoid**; não instale outra cópia pela KDE Store. A listagem da KDE Store é para quem usa o daemon via Flatpak (ou quer atualizar o Plasmoid isoladamente) e requer o daemon 0.2.0+.
+O Plasmoid é só a interface: ele controla o daemon `br.com.manivasoftware.DeskAwake` pelo D-Bus. O `.deb` e o `install.sh --only-kde/--all` **já instalam o Plasmoid**; não instale outra cópia pela KDE Store. A listagem da KDE Store é para quem usa o daemon via Flatpak (ou quer atualizar o Plasmoid isoladamente) e requer o daemon 0.3.0+.
 
 ## Instalação
 
@@ -43,10 +43,10 @@ O Plasmoid é só a interface: ele controla o daemon `br.com.manivasoftware.Desk
 Baixe o pacote em [Releases](https://github.com/mhenrique94/deskawake/releases/latest) e instale:
 
 ```bash
-sudo apt install ./deskawake_0.2.0_all.deb
+sudo apt install ./deskawake_0.3.0_all.deb
 ```
 
-`sudo dpkg -i ./deskawake_0.2.0_all.deb` funciona como fallback, mas não resolve dependências; rode `sudo apt install -f` depois.
+`sudo dpkg -i ./deskawake_0.3.0_all.deb` funciona como fallback, mas não resolve dependências; rode `sudo apt install -f` depois.
 
 O pacote instala para todos os usuários em `/usr/lib/deskawake` e `/usr/bin/deskawake` (além de `deskawake-launch`). A configuração (`~/.config/deskawake`) e o estado (`~/.local/state/deskawake`) continuam por usuário e são preservados na remoção.
 
@@ -97,7 +97,7 @@ As instalações nativas (`.deb` e `install.sh`) não devem coexistir. Rode `./u
 
 ### Integridade
 
-Cada release publica o `.deb`, o código-fonte `deskawake-0.2.0.tar.gz`, o pacote da KDE Store `br.com.manivasoftware.deskawake-0.2.0.tar.gz` e o `SHA256SUMS`. Baixe os arquivos e confira no diretório dos downloads:
+Cada release publica o `.deb`, o código-fonte `deskawake-0.3.0.tar.gz`, o pacote da KDE Store `br.com.manivasoftware.deskawake-0.3.0.tar.gz` e o `SHA256SUMS`. Baixe os arquivos e confira no diretório dos downloads:
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -123,7 +123,7 @@ A UI sai em inglês por padrão e em português do Brasil quando `LANG=pt_BR.UTF
 
 ## Atualização
 
-A atualização é manual: baixe o `.deb` da versão nova e instale por cima com `sudo apt install ./deskawake_<nova>_all.deb`. O upgrade de 0.1.0 para 0.2.0 remove os arquivos `org.local.*` antigos e troca o serviço D-Bus. **Saia e entre na sessão** depois do upgrade para encerrar o daemon antigo (`org.local.*`), que pode continuar até o logout. Config/estado são preservados. Não há auto-update nem repositório APT nesta versão.
+A atualização é manual: baixe o `.deb` da versão nova e instale por cima com `sudo apt install ./deskawake_<nova>_all.deb`. O upgrade de 0.1.0 para 0.2.0 remove os arquivos `org.local.*` antigos e troca o serviço D-Bus. **Saia e entre na sessão** depois do upgrade para encerrar o daemon antigo (`org.local.*`), que pode continuar até o logout. Config/estado são preservados. Na atualização de 0.2.0 para 0.3.0 não há migração de dados; basta instalar por cima. Não há auto-update nem repositório APT nesta versão.
 
 ## Remoção
 
@@ -174,6 +174,6 @@ Contribuições são bem-vindas — inclusive issues e pull requests em inglês.
 
 Desenvolvido por **Marcelo Silva · Maniva Software** — [https://manivasoftware.com.br](https://manivasoftware.com.br).
 
-Versão `0.2.0`. Licença MIT.
+Versão `0.3.0`. Licença MIT.
 
 Marcelo Silva, MANIVA SOFTWARE E TECNOLOGIA LTDA - CNPJ 66.739.634/0001-79

@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: DeskAwake 0.2.0\n"
+"Project-Id-Version: DeskAwake 0.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/mhenrique94/deskawake/issues\n"
 "POT-Creation-Date: 2026-12-07 20:10-0300\n"
 "PO-Revision-Date: 2026-12-07 20:10-0300\n"

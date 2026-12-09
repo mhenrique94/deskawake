@@ -31,7 +31,7 @@
 
   <launchable type="desktop-id">br.com.manivasoftware.DeskAwake.desktop</launchable>
 
-  <url type="homepage">https://manivasoftware.com.br</url>
+  <url type="homepage">https://manivasoftware.com.br/deskawake</url>
   <url type="bugtracker">https://github.com/mhenrique94/deskawake/issues</url>
   <url type="vcs-browser">https://github.com/mhenrique94/deskawake</url>
 
@@ -51,22 +51,27 @@
   <screenshots>
     <screenshot type="default">
       <image type="source">https://raw.githubusercontent.com/mhenrique94/deskawake/main/assets/screenshots/mate-widget.png</image>
-      <caption>The DeskAwake widget on MATE</caption>
-      <caption xml:lang="pt_BR">O widget do DeskAwake no MATE</caption>
+      <caption>DeskAwake with idle inhibition on</caption>
+      <caption xml:lang="pt_BR">DeskAwake com a inibição de ociosidade ligada</caption>
     </screenshot>
     <screenshot>
       <image type="source">https://raw.githubusercontent.com/mhenrique94/deskawake/main/assets/screenshots/plasma-plasmoid.png</image>
-      <caption>The DeskAwake applet on Plasma</caption>
-      <caption xml:lang="pt_BR">O Plasmoid do DeskAwake no Plasma</caption>
+      <caption>DeskAwake with idle inhibition off</caption>
+      <caption xml:lang="pt_BR">DeskAwake com a inibição de ociosidade desligada</caption>
     </screenshot>
   </screenshots>
 
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.3.0" date="2026-12-09">
+      <description>
+        <p>First-run onboarding, installation hints in the GTK widget and the Plasma applet, translated dialogs, and store packaging updates for Flatpak and the KDE Store.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-11-29">
       <description>
-        <p>Distribution through the KDE Store and Flatpak, English and Brazilian Portuguese translations, and autostart controlled by the toggles.</p>
+        <p>Flatpak-ready idle inhibition through the portal and logind, English and Brazilian Portuguese translations, and autostart controlled by the toggles.</p>
       </description>
     </release>
   </releases>
