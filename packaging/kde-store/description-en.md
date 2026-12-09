@@ -6,7 +6,7 @@ turn it on and off.
 
 The applet is the interface only: it controls the DeskAwake daemon over D-Bus.
 This listing is for the Flatpak daemon (or for updating the applet on its own):
-install the DeskAwake 0.2.0+ Flatpak so the daemon and the `deskawake` command
+install the DeskAwake 0.3.0+ Flatpak so the daemon and the `deskawake` command
 are available. The `.deb` and `install.sh` already ship the Plasmoid, so do not
 add another copy from the store. Without the daemon the applet shows an
 installation hint and does not toggle anything.
